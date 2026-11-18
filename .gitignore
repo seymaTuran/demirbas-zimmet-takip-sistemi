@@ -1,0 +1,20 @@
+
+# Node.js bağımlılıkları
+node_modules/
+
+# Gizli bilgiler ve şifreler
+.env
+.env.*
+!.env.example
+
+# Derlenmiş dosyalar
+dist/
+build/
+bin/
+obj/
+*.dll
+*.exe
+
+# Geçici dosyalar
+*.log
+coverage/
