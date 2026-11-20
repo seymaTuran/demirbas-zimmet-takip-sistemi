@@ -450,6 +450,22 @@
     </div>
 </div>
 
+<!-- ZİMMET TARİHİ DÜZENLEME PENCERESİ -->
+<div id="zimmet-tarih-modal" class="modal-overlay" hidden>
+    <div class="modal-kutu" role="dialog" aria-modal="true" aria-labelledby="zimmet-tarih-baslik">
+        <h3 id="zimmet-tarih-baslik">Zimmet Tarihini Düzenle</h3>
+        <p id="zimmet-tarih-bilgi"></p> <!-- Düzenlenecek demirbaş ve personel bilgisi. -->
+        <form id="zimmet-tarih-form">
+            <label for="zimmet-yeni-tarih">Zimmet Tarihi</label>
+            <input type="date" id="zimmet-yeni-tarih" required>
+            <div class="modal-butonlar">
+                <button type="button" id="zimmet-tarih-iptal">Vazgeç</button>
+                <button type="submit" id="zimmet-tarih-kaydet">Değişiklikleri Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
  <script src="script.js"></script> <!-- JavaScript dosyamızı bağlar. -->
 </body>
 </html>

@@ -529,6 +529,61 @@ mesaj: "Personel bulunamadı veya pasif durumda. Yalnızca aktif personele zimme
 
 
 
+// ZİMMET TARİHİNİ DÜZENLEME API'Sİ
+app.put("/api/zimmetler/:id/tarih", async (req, res) => {
+    const id = req.params.id; // Düzenlenecek zimmetin ID'sini alır.
+    const { zimmet_tarihi } = req.body; // Kullanıcının seçtiği yeni tarihi alır.
+
+    if (!/^[1-9]\d*$/.test(id)) {
+        return res.status(400).json({ mesaj: "Geçersiz zimmet ID'si." });
+    }
+
+    // Tarihin gerçekten var olan bir takvim günü olduğunu doğrular.
+    const gecerliBicim = typeof zimmet_tarihi === "string" && /^\d{4}-\d{2}-\d{2}$/.test(zimmet_tarihi);
+    const tarih = gecerliBicim ? new Date(`${zimmet_tarihi}T00:00:00Z`) : null;
+    if (!tarih || Number.isNaN(tarih.getTime()) || tarih.toISOString().slice(0, 10) !== zimmet_tarihi) {
+        return res.status(400).json({ mesaj: "Geçerli bir zimmet tarihi seçiniz." });
+    }
+
+    let baglanti;
+    try {
+        baglanti = await db.getConnection(); // Veritabanı bağlantısını alır.
+        await baglanti.beginTransaction(); // Kontrol ve değişikliği birlikte yürütür.
+
+        const [kayitlar] = await baglanti.query(
+            "SELECT id, iade_tarihi, durum FROM zimmetler WHERE id = ? FOR UPDATE",
+            [id]
+        );
+        if (kayitlar.length === 0) {
+            await baglanti.rollback();
+            return res.status(404).json({ mesaj: "Zimmet kaydı bulunamadı." });
+        }
+
+        // İade edilmiş bir kaydın zimmet tarihi, iade tarihinden sonra olamaz.
+        const [tarihKontrolu] = await baglanti.query(
+            "SELECT (iade_tarihi IS NOT NULL AND DATE(iade_tarihi) < ?) AS hatali FROM zimmetler WHERE id = ?",
+            [zimmet_tarihi, id]
+        );
+        if (Number(tarihKontrolu[0].hatali) === 1) {
+            await baglanti.rollback();
+            return res.status(409).json({ mesaj: "Zimmet tarihi iade tarihinden sonra olamaz." });
+        }
+
+        await baglanti.query(
+            "UPDATE zimmetler SET zimmet_tarihi = ? WHERE id = ?",
+            [zimmet_tarihi, id]
+        );
+        await baglanti.commit(); // Yeni tarihi kalıcı olarak kaydeder.
+        res.json({ mesaj: "Zimmet tarihi başarıyla güncellendi." });
+    } catch (hata) {
+        if (baglanti) await baglanti.rollback();
+        console.error("Zimmet tarihi güncelleme hatası:", hata);
+        res.status(500).json({ mesaj: "Zimmet tarihi güncellenemedi." });
+    } finally {
+        if (baglanti) baglanti.release();
+    }
+});
+
 // ZİMMET İADE ETME API'Sİ
 app.put("/api/zimmetler/:id/iade", async (req, res) => {
     const id = req.params.id; // İade edilecek zimmet kaydının ID'sini alır.

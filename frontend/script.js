@@ -992,8 +992,16 @@ async function zimmetleriListele() {
             // Zimmetin aktif veya iade edilmiş durumunu gösterir.
             satir.insertCell().textContent = zimmet.durum;
 
-            // Aktif zimmetler için İade Et butonu oluşturur.
+            // Her zimmet için tarih düzenleme butonu oluşturur.
             const islemHucre = satir.insertCell();
+            const duzenleButonu = document.createElement("button");
+            duzenleButonu.type = "button";
+            duzenleButonu.textContent = "Düzenle";
+            duzenleButonu.className = "duzenle-btn"; // Mevcut mor buton tasarımını kullanır.
+            duzenleButonu.addEventListener("click", () => zimmetTarihiDuzenle(zimmet));
+            islemHucre.appendChild(duzenleButonu);
+
+            // Yalnızca aktif zimmetlerde İade Et butonu gösterilir.
             if (zimmet.durum === "Aktif") {
                 const iadeButonu = document.createElement("button");
                 iadeButonu.type = "button";
@@ -1001,8 +1009,6 @@ async function zimmetleriListele() {
                 iadeButonu.className = "duzenle-btn"; // Mevcut buton tasarımını kullanır.
                 iadeButonu.addEventListener("click", () => zimmetIadeEt(zimmet.id, iadeButonu));
                 islemHucre.appendChild(iadeButonu);
-            } else {
-                islemHucre.textContent = "-"; // İade edilmiş zimmet tekrar iade edilemez.
             }
         });
 
@@ -1108,3 +1114,53 @@ personelAktifOnay.addEventListener("click", async () => {
     }
 });
 
+
+/* ZİMMET TARİHİNİ DÜZENLEME PENCERESİ */
+let duzenlenecekZimmetId = null; // Düzenlenecek zimmet kaydını saklar.
+const zimmetTarihModal = document.getElementById("zimmet-tarih-modal");
+const zimmetTarihForm = document.getElementById("zimmet-tarih-form");
+
+function zimmetTarihiDuzenle(zimmet) {
+    duzenlenecekZimmetId = zimmet.id; // Seçilen kaydın ID'sini saklar.
+    document.getElementById("zimmet-tarih-bilgi").textContent =
+        `${zimmet.demirbas_adi} — ${zimmet.personel_adi}`; // Kaydı kullanıcıya gösterir.
+    document.getElementById("zimmet-yeni-tarih").value =
+        String(zimmet.zimmet_tarihi).slice(0, 10); // Mevcut tarihi forma getirir.
+    // İade edilmiş kayıtlarda iade tarihinden sonraki günleri seçtirmez.
+    document.getElementById("zimmet-yeni-tarih").max = zimmet.iade_tarihi
+        ? String(zimmet.iade_tarihi).slice(0, 10) : "";
+    zimmetTarihModal.hidden = false; // Düzenleme penceresini açar.
+}
+
+// Vazgeç butonuna basılırsa hiçbir değişiklik kaydedilmez.
+document.getElementById("zimmet-tarih-iptal").addEventListener("click", () => {
+    zimmetTarihModal.hidden = true;
+    duzenlenecekZimmetId = null;
+});
+
+zimmetTarihForm.addEventListener("submit", async (olay) => {
+    olay.preventDefault(); // Sayfanın yenilenmesini engeller.
+    if (duzenlenecekZimmetId === null) return;
+
+    const kaydetButonu = document.getElementById("zimmet-tarih-kaydet");
+    const zimmet_tarihi = document.getElementById("zimmet-yeni-tarih").value;
+    kaydetButonu.disabled = true; // Aynı anda iki kayıt isteğini engeller.
+    try {
+        const cevap = await fetch(`/api/zimmetler/${duzenlenecekZimmetId}/tarih`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ zimmet_tarihi })
+        });
+        const sonuc = await cevap.json();
+        if (!cevap.ok) throw new Error(sonuc.mesaj || "Zimmet tarihi güncellenemedi.");
+
+        zimmetTarihModal.hidden = true;
+        duzenlenecekZimmetId = null;
+        bildirimGoster(sonuc.mesaj, "basarili"); // Başarı bildirimi gösterir.
+        await zimmetleriListele(); // Güncel tarihi tabloda gösterir.
+    } catch (hata) {
+        bildirimGoster(hata.message, "hata"); // Hata mesajını gösterir.
+    } finally {
+        kaydetButonu.disabled = false;
+    }
+});
