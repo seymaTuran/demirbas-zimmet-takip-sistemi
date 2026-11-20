@@ -490,6 +490,17 @@ document.getElementById("personel-sayisi").textContent = toplamPersonel;
                 satir.appendChild(hucre);
             });
 
+            // Personelin aktif/pasif durumunu renkli etiketle gösterir.
+            const durumHucre = document.createElement("td");
+            const durumEtiketi = document.createElement("span");
+            const aktifMi = personel.durum === "Aktif";
+            durumEtiketi.textContent = aktifMi ? "Aktif" : "Pasif";
+            durumEtiketi.style.cssText = aktifMi
+                ? "display:inline-block;padding:5px 12px;border-radius:16px;background:#dcfce7;color:#166534;font-weight:600;"
+                : "display:inline-block;padding:5px 12px;border-radius:16px;background:#fee2e2;color:#991b1b;font-weight:600;";
+            durumHucre.appendChild(durumEtiketi);
+            satir.appendChild(durumHucre);
+
             // İşlemler sütununu şimdilik boş oluşturur.
             
  // İşlemler sütununu oluşturur.
@@ -498,8 +509,9 @@ const islemHucre = document.createElement("td");
 // Personel silme butonunu oluşturur.
 const silButonu = document.createElement("button");
 
-// Butonun üzerinde görünecek yazıyı belirler.
-silButonu.textContent = "Sil";
+
+// Personeli silmek yerine pasife alma işlemi yapılacak.
+silButonu.textContent = "Pasife Al";
 
 // Mevcut kırmızı silme butonu tasarımını kullanır.
 silButonu.className = "sil-btn";
@@ -530,8 +542,10 @@ personelDuzenleButonu.addEventListener("click", () => {
 islemHucre.appendChild(personelDuzenleButonu);
 
 
-// Sil butonunu işlemler sütununa ekler.
-islemHucre.appendChild(silButonu);
+// Pasif personel tekrar pasife alınamaz; butonu yalnızca aktifken gösterir.
+if (personel.durum === "Aktif") {
+    islemHucre.appendChild(silButonu);
+}
 
 // İşlemler sütununu tablo satırına ekler.
 satir.appendChild(islemHucre);
@@ -605,7 +619,7 @@ document.getElementById("personel-sil-onay").addEventListener("click", async () 
         await personelleriGetir();
 
         // Başarı mesajını sayfa içinde gösterir.
-        bildirimGoster("Personel başarıyla silindi!", "basarili");
+        bildirimGoster("Personel başarıyla pasife alındı!", "basarili");
 
     } catch (hata) {
         // Hata mesajını sayfa içinde gösterir.
@@ -767,7 +781,12 @@ async function zimmetDemirbaslariniGetir() {
             '<option value="">Demirbaş seçiniz</option>';
 
         // Her demirbaşı seçim kutusuna ekler.
-        demirbaslar.forEach((demirbas) => {
+        
+        // Sadece müsait demirbaşları filtreler.
+        demirbaslar
+        .filter((demirbas) => demirbas.durum === "Müsait")
+        .forEach((demirbas) => {
+
             const secenek = document.createElement("option");
 
             // Seçeneğin değeri demirbaşın ID'si olur.
@@ -812,8 +831,8 @@ async function zimmetPersonelleriniGetir() {
         zimmetPersonelSecimi.innerHTML =
             '<option value="">Personel seçiniz</option>';
 
-        // Her personeli seçim kutusuna ekler.
-        personeller.forEach((personel) => {
+        // Zimmet yalnızca aktif personellere verilebilir.
+        personeller.filter((personel) => personel.durum === "Aktif").forEach((personel) => {
             const secenek = document.createElement("option");
 
             // Seçeneğin değeri personelin ID'si olur.
@@ -835,6 +854,158 @@ async function zimmetPersonelleriniGetir() {
 zimmetEkleButonu.addEventListener("click", zimmetPersonelleriniGetir);
 
 
+// ZİMMET FORMUNU VERİTABANINA BAĞLAMA
+
+// Zimmet formunu bulur.
+const zimmetForm = document.getElementById("zimmet-form");
+
+// Form gönderildiğinde çalışır.
+zimmetForm.addEventListener("submit", async (olay) => {
+
+    // Sayfanın yenilenmesini engeller.
+    olay.preventDefault();
+
+    // Kullanıcının seçtiği bilgileri alır.
+    const demirbas_id = Number(
+        document.getElementById("zimmet-demirbas").value
+    );
+
+    const personel_id = Number(
+        document.getElementById("zimmet-personel").value
+    );
+
+    const zimmet_tarihi =
+        document.getElementById("zimmet-tarihi").value;
+
+    try {
+        // Bilgileri backend API'sine gönderir.
+        const cevap = await fetch("/api/zimmetler", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                demirbas_id,
+                personel_id,
+                zimmet_tarihi
+            })
+        });
+
+        // Sunucudan gelen sonucu okur.
+        const sonuc = await cevap.json();
+
+// İşlem başarısızsa sağ üstte kırmızı bildirim gösterir.
+if (!cevap.ok) {
+    bildirimGoster(sonuc.mesaj, "hata");
+    return;
+}
+
+
+        
+
+// İşlem başarılıysa sağ üstte yeşil bildirim gösterir.
+bildirimGoster(sonuc.mesaj, "basarili");
+
+// Formu temizler ve kapatır.
+zimmetForm.reset();
+zimmetFormAlani.hidden = true;
+
+// Yeni zimmet kaydını tabloda göstermek için listeyi yeniler.
+await zimmetleriListele();
+
+// Demirbaş seçim kutusundaki güncel durumları getirir.
+await zimmetDemirbaslariniGetir();
+
+
+    } catch (hata) {
+       
+// Sunucuya bağlanılamazsa kırmızı bildirim gösterir.
+bildirimGoster("Sunucuyla bağlantı kurulamadı.", "hata");
+
+    }
+});
+
+// ZİMMET KAYITLARINI TABLODA GÖSTERME
+
+// Zimmet listesinin tablo gövdesini seçer.
+const zimmetTablo = document.getElementById("zimmet-tablo");
+
+// Veritabanındaki zimmet kayıtlarını getirir.
+async function zimmetleriListele() {
+    try {
+        // Backend API'sinden zimmet kayıtlarını ister.
+        const cevap = await fetch("/api/zimmetler");
+
+        // Sunucudan başarılı cevap gelip gelmediğini kontrol eder.
+        if (!cevap.ok) {
+            throw new Error("Zimmet listesi getirilemedi.");
+        }
+
+        // Gelen JSON verisini JavaScript dizisine dönüştürür.
+        const zimmetler = await cevap.json();
+
+        // Eski tablo satırlarını temizler.
+        zimmetTablo.innerHTML = "";
+
+        // Hiç zimmet yoksa bilgilendirme satırı ekler.
+        if (zimmetler.length === 0) {
+            const satir = zimmetTablo.insertRow();
+            const hucre = satir.insertCell();
+
+            hucre.colSpan = 7;
+            hucre.textContent = "Henüz zimmet kaydı bulunmuyor.";
+            return;
+        }
+
+        // Her zimmet kaydı için tabloya yeni satır ekler.
+        zimmetler.forEach((zimmet) => {
+            const satir = zimmetTablo.insertRow();
+
+            // Tablo hücrelerine verileri güvenli şekilde yazar.
+            satir.insertCell().textContent = zimmet.id;
+            satir.insertCell().textContent = zimmet.demirbas_adi;
+            satir.insertCell().textContent = zimmet.personel_adi;
+
+            // Tarihi Türkiye biçiminde gösterir.
+            const tarih = String(zimmet.zimmet_tarihi).slice(0, 10);
+            const [yil, ay, gun] = tarih.split("-");
+
+            satir.insertCell().textContent = `${gun}.${ay}.${yil}`;
+
+            // İade tarihi varsa gün.ay.yıl biçiminde gösterir; yoksa çizgi koyar.
+            const iadeTarihi = zimmet.iade_tarihi;
+            if (iadeTarihi) {
+                const [iadeYil, iadeAy, iadeGun] = String(iadeTarihi).slice(0, 10).split("-");
+                satir.insertCell().textContent = `${iadeGun}.${iadeAy}.${iadeYil}`;
+            } else {
+                satir.insertCell().textContent = "—";
+            }
+
+            // Zimmetin aktif veya iade edilmiş durumunu gösterir.
+            satir.insertCell().textContent = zimmet.durum;
+
+            // Aktif zimmetler için İade Et butonu oluşturur.
+            const islemHucre = satir.insertCell();
+            if (zimmet.durum === "Aktif") {
+                const iadeButonu = document.createElement("button");
+                iadeButonu.type = "button";
+                iadeButonu.textContent = "İade Et";
+                iadeButonu.className = "duzenle-btn"; // Mevcut buton tasarımını kullanır.
+                iadeButonu.addEventListener("click", () => zimmetIadeEt(zimmet.id, iadeButonu));
+                islemHucre.appendChild(iadeButonu);
+            } else {
+                islemHucre.textContent = "-"; // İade edilmiş zimmet tekrar iade edilemez.
+            }
+        });
+
+    } catch (hata) {
+        // Listeleme sırasında oluşan hatayı konsola yazar.
+        console.error("Zimmet listeleme hatası:", hata);
+    }
+}
+
+// Zimmet İşlemleri menüsüne basıldığında listeyi yeniler.
+menuZimmet.addEventListener("click", zimmetleriListele);
 
 
 
@@ -843,3 +1014,50 @@ zimmetEkleButonu.addEventListener("click", zimmetPersonelleriniGetir);
 
 
 
+
+
+
+// İade onay penceresinde bekleyen zimmet bilgisini tutar.
+let iadeEdilecekZimmet = null;
+const zimmetIadeModal = document.getElementById("zimmet-iade-modal");
+const zimmetIadeOnayButonu = document.getElementById("zimmet-iade-onay");
+
+// İade Et butonuna basılınca tarayıcı uyarısı yerine özel pencere açılır.
+function zimmetIadeEt(id, buton) {
+    iadeEdilecekZimmet = { id, buton }; // Onay bekleyen zimmeti saklar.
+    zimmetIadeModal.hidden = false; // Mor-beyaz onay penceresini gösterir.
+    zimmetIadeOnayButonu.focus(); // Klavye kullananlar için onay butonunu seçer.
+}
+
+// Vazgeç seçilirse veritabanına hiçbir istek gönderilmez.
+document.getElementById("zimmet-iade-iptal").addEventListener("click", () => {
+    zimmetIadeModal.hidden = true; // Pencereyi kapatır.
+    iadeEdilecekZimmet = null; // Bekleyen işlemi iptal eder.
+});
+
+// Kullanıcı iade işlemini onayladığında mevcut API'yi çağırır.
+zimmetIadeOnayButonu.addEventListener("click", async () => {
+    if (!iadeEdilecekZimmet || zimmetIadeOnayButonu.disabled) return;
+
+    const { id, buton } = iadeEdilecekZimmet;
+    zimmetIadeOnayButonu.disabled = true; // Çift tıklamayla tekrar istek gönderilmesini engeller.
+    buton.disabled = true;
+
+    try {
+        const cevap = await fetch(`/api/zimmetler/${id}/iade`, { method: "PUT" });
+        const sonuc = await cevap.json();
+        if (!cevap.ok) throw new Error(sonuc.mesaj || "Zimmet iade edilemedi.");
+
+        zimmetIadeModal.hidden = true; // Başarılı işlemde pencereyi kapatır.
+        iadeEdilecekZimmet = null;
+        bildirimGoster(sonuc.mesaj || "Zimmet başarıyla iade edildi.", "basarili");
+        await zimmetleriListele(); // Zimmet durumunu yeniler.
+        await demirbaslariGetir(); // Demirbaşın müsait durumunu yeniler.
+        await zimmetDemirbaslariniGetir(); // Yeni zimmet formunu günceller.
+    } catch (hata) {
+        bildirimGoster(hata.message, "hata"); // Hata bildirimini gösterir.
+        buton.disabled = false; // Yeniden denemeye izin verir.
+    } finally {
+        zimmetIadeOnayButonu.disabled = false; // Onay butonunu yeniden kullanılabilir yapar.
+    }
+});

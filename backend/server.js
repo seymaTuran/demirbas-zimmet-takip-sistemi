@@ -161,6 +161,7 @@ app.get("/api/personeller", async (req, res) => {
         // MySQL veritabanından bütün personelleri getirir.
         const [personeller] = await db.query(
             
+// Aktif ve pasif bütün personelleri listeler.
 "SELECT * FROM personeller ORDER BY id ASC"
 
         );
@@ -226,50 +227,54 @@ app.post("/api/personeller", async (req, res) => {
 /* PERSONEL SİLME API'Sİ */
 
 app.delete("/api/personeller/:id", async (req, res) => {
+    const id = req.params.id; // İşlem yapılacak personelin ID'sini alır.
+
+    if (!/^[1-9]\d*$/.test(id)) { // Geçerli bir pozitif tam sayı olup olmadığını kontrol eder.
+        return res.status(400).json({ mesaj: "Geçersiz personel ID'si." });
+    }
+
+    let baglanti;
+
     try {
-        // Silinecek personelin ID'sini alır.
-        const id = req.params.id;
+        baglanti = await db.getConnection(); // İşlemler için tek bir veritabanı bağlantısı alır.
+        await baglanti.beginTransaction(); // Kontrol ve güncellemeyi birlikte yürütür.
 
-        // ID'nin geçerli bir pozitif tam sayı olduğunu kontrol eder.
-        if (!/^[1-9]\d*$/.test(id)) {
-            return res.status(400).json({
-                mesaj: "Geçersiz personel ID'si."
-            });
-        }
-
-        // Personeli MySQL veritabanından siler.
-        const [sonuc] = await db.query(
-            "DELETE FROM personeller WHERE id = ?",
+        const [personeller] = await baglanti.query(
+            "SELECT id, durum FROM personeller WHERE id = ? FOR UPDATE", // Personel kaydını işlem bitene kadar kilitler.
             [id]
         );
 
-        // Bu ID'ye ait personel bulunamadıysa hata döndürür.
-        if (sonuc.affectedRows === 0) {
-            return res.status(404).json({
-                mesaj: "Personel bulunamadı."
+        if (personeller.length === 0 || personeller[0].durum !== "Aktif") {
+            await baglanti.rollback(); // Güncellenecek aktif personel yoksa işlemi iptal eder.
+            return res.status(404).json({ mesaj: "Aktif personel bulunamadı." });
+        }
+
+        const [aktifZimmetler] = await baglanti.query(
+            "SELECT id FROM zimmetler WHERE personel_id = ? AND durum = 'Aktif' LIMIT 1", // İade edilmemiş zimmetleri arar.
+            [id]
+        );
+
+        if (aktifZimmetler.length > 0) {
+            await baglanti.rollback(); // Aktif zimmeti olan personelin pasife alınmasını engeller.
+            return res.status(409).json({
+                mesaj: "Bu personelin aktif zimmetleri var. Önce demirbaşları iade edin."
             });
         }
 
-        // Başarılı silme sonucunu gönderir.
-        res.json({
-            mesaj: "Personel başarıyla silindi."
-        });
+        await baglanti.query(
+            "UPDATE personeller SET durum = 'Pasif' WHERE id = ?", // Personeli silmeden pasife alır; geçmiş zimmetleri korur.
+            [id]
+        );
+
+        await baglanti.commit(); // Kontrollerden geçen değişikliği kaydeder.
+        res.json({ mesaj: "Personel başarıyla pasife alındı." });
 
     } catch (hata) {
-        // Veritabanı hatasını terminale yazar.
-        console.error("Personel silme hatası:", hata);
-
-        // Personel başka kayıtlarda kullanılıyorsa silinmesini engeller.
-        if (hata.code === "ER_ROW_IS_REFERENCED_2") {
-            return res.status(409).json({
-                mesaj: "Bu personele bağlı kayıtlar bulunduğu için silinemez."
-            });
-        }
-
-        // Diğer hataları kullanıcıya bildirir.
-        res.status(500).json({
-            mesaj: "Personel silinirken bir hata oluştu."
-        });
+        if (baglanti) await baglanti.rollback(); // Hata durumunda işlemi geri alır.
+        console.error("Personel pasife alma hatası:", hata);
+        res.status(500).json({ mesaj: "Personel pasife alınırken bir hata oluştu." });
+    } finally {
+        if (baglanti) baglanti.release(); // Bağlantıyı havuza geri bırakır.
     }
 });
 
@@ -423,15 +428,17 @@ app.post("/api/zimmetler", async (req, res) => {
         }
 
         // Personelin veritabanında olup olmadığını kontrol eder.
-        const [personeller] = await baglanti.query(
-            "SELECT id FROM personeller WHERE id = ?",
-            [personelId]
-        );
+        // Yalnızca aktif personellere zimmet verilmesine izin verir.
+const [personeller] = await baglanti.query(
+    "SELECT id FROM personeller WHERE id = ? AND durum = 'Aktif'",
+    [personelId]
+);
 
         if (personeller.length === 0) {
             await baglanti.rollback();
             return res.status(404).json({
-                mesaj: "Personel bulunamadı."
+               // Personel bulunamadığında veya pasif olduğunda gösterilecek mesaj.
+mesaj: "Personel bulunamadı veya pasif durumda. Yalnızca aktif personele zimmet verilebilir."
             });
         }
 
@@ -491,6 +498,62 @@ app.post("/api/zimmetler", async (req, res) => {
     }
 });
 
+
+
+// ZİMMET İADE ETME API'Sİ
+app.put("/api/zimmetler/:id/iade", async (req, res) => {
+    const id = req.params.id; // İade edilecek zimmet kaydının ID'sini alır.
+
+    if (!/^[1-9]\d*$/.test(id)) { // ID'nin geçerli olduğunu kontrol eder.
+        return res.status(400).json({ mesaj: "Geçersiz zimmet ID'si." });
+    }
+
+    let baglanti;
+    try {
+        baglanti = await db.getConnection(); // Veritabanı bağlantısını alır.
+        await baglanti.beginTransaction(); // İki tabloyu birlikte güncellemek için işlem başlatır.
+
+        const [zimmetler] = await baglanti.query(
+            "SELECT id, demirbas_id, durum FROM zimmetler WHERE id = ? FOR UPDATE", // Zimmeti kilitleyerek çift iadeyi önler.
+            [id]
+        );
+
+        if (zimmetler.length === 0) {
+            await baglanti.rollback();
+            return res.status(404).json({ mesaj: "Zimmet kaydı bulunamadı." });
+        }
+
+        if (zimmetler[0].durum !== "Aktif") {
+            await baglanti.rollback();
+            return res.status(409).json({ mesaj: "Bu zimmet zaten iade edilmiş." });
+        }
+
+        const demirbasId = zimmetler[0].demirbas_id;
+        await baglanti.query(
+            "SELECT id FROM demirbaslar WHERE id = ? FOR UPDATE", // İade edilen demirbaşı da kilitler.
+            [demirbasId]
+        );
+
+        await baglanti.query(
+            "UPDATE zimmetler SET durum = 'İade Edildi', iade_tarihi = CURDATE() WHERE id = ?", // Zimmetin iade durumunu ve tarihini kaydeder.
+            [id]
+        );
+
+        await baglanti.query(
+            "UPDATE demirbaslar SET durum = 'Müsait' WHERE id = ?", // Demirbaşı yeniden müsait yapar.
+            [demirbasId]
+        );
+
+        await baglanti.commit(); // Her iki değişikliği birlikte kaydeder.
+        res.json({ mesaj: "Demirbaş başarıyla iade edildi." });
+    } catch (hata) {
+        if (baglanti) await baglanti.rollback(); // Hata olursa değişiklikleri geri alır.
+        console.error("Zimmet iade hatası:", hata);
+        res.status(500).json({ mesaj: "Zimmet iade edilirken bir hata oluştu." });
+    } finally {
+        if (baglanti) baglanti.release(); // Bağlantıyı havuza geri bırakır.
+    }
+});
 
 
 app.listen(PORT, () => { // Sunucuyu belirtilen portta başlatır.
