@@ -834,3 +834,88 @@ tbody tr:hover {
 
 
 
+
+/* ZİMMET TARİHİ DÜZENLEME PENCERESİ - YALNIZCA BU PENCEREYİ ETKİLER */
+#zimmet-tarih-modal .modal-kutu {
+    max-width: 440px; /* Tarih alanına ve butonlara daha fazla yer açar. */
+    padding: 34px 30px; /* Pencerenin iç boşluklarını artırır. */
+}
+
+#zimmet-tarih-modal h3 {
+    color: #5B21B6; /* Uygulamanın mor başlık rengi. */
+    font-size: 21px;
+    margin-bottom: 10px;
+}
+
+#zimmet-tarih-bilgi {
+    margin-bottom: 24px; /* Açıklama ile form arasına boşluk koyar. */
+    color: #77718A;
+}
+
+#zimmet-tarih-form {
+    display: flex; /* Etiket, tarih ve butonları alt alta dizer. */
+    flex-direction: column;
+    gap: 12px;
+    text-align: left; /* Form içeriğini sola hizalar. */
+}
+
+#zimmet-tarih-form label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #4B3B63;
+}
+
+#zimmet-yeni-tarih {
+    display: block;
+    width: 100%; /* Tarih seçiciyi pencerenin genişliğine yayar. */
+    min-width: 0;
+    padding: 13px 14px;
+    border: 1px solid #DDD6FE;
+    border-radius: 9px;
+    background: white;
+    color: #25213B;
+    font: inherit;
+    font-size: 14px;
+}
+
+#zimmet-yeni-tarih:focus {
+    outline: 2px solid #A78BFA; /* Odaklanınca mor vurgu gösterir. */
+    outline-offset: 1px;
+}
+
+#zimmet-tarih-form .modal-butonlar {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px; /* Tarih alanı ile butonları ayırır. */
+}
+
+#zimmet-tarih-form .modal-butonlar button {
+    min-height: 44px;
+    padding: 12px 10px;
+    font-size: 13px;
+    white-space: normal; /* Uzun yazının küçük ekranda taşmasını engeller. */
+}
+
+#zimmet-tarih-iptal {
+    background-color: #EDE9F3;
+    color: #514568;
+}
+
+#zimmet-tarih-iptal:hover {
+    background-color: #DDD6E8;
+}
+
+#zimmet-tarih-kaydet {
+    background-color: #7C3AED; /* Kaydet butonunu mor yapar. */
+    color: white;
+}
+
+#zimmet-tarih-kaydet:hover {
+    background-color: #6D28D9;
+}
+
+@media (max-width: 450px) {
+    #zimmet-tarih-modal .modal-kutu {
+        padding: 26px 20px; /* Telefonda pencerenin sığmasını sağlar. */
+    }
+}

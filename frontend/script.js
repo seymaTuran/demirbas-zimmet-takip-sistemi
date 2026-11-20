@@ -933,6 +933,21 @@ bildirimGoster("Sunucuyla bağlantı kurulamadı.", "hata");
     }
 });
 
+// API'den gelen tarihleri Türkiye takvim gününe dönüştürür.
+// YYYY-MM-DD biçimindeki tarihleri olduğu gibi bırakır; saat bilgisi varsa İstanbul saat dilimini kullanır.
+function turkiyeTarihiISO(deger) {
+    if (!deger) return "";
+    const metin = String(deger);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(metin)) return metin;
+    const tarih = new Date(metin);
+    if (Number.isNaN(tarih.getTime())) return metin.slice(0, 10);
+    const parcalar = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(tarih);
+    const al = (tip) => parcalar.find(parca => parca.type === tip).value;
+    return `${al("year")}-${al("month")}-${al("day")}`;
+}
+
 // ZİMMET KAYITLARINI TABLODA GÖSTERME
 
 // Zimmet listesinin tablo gövdesini seçer.
@@ -975,7 +990,7 @@ async function zimmetleriListele() {
             satir.insertCell().textContent = zimmet.personel_adi;
 
             // Tarihi Türkiye biçiminde gösterir.
-            const tarih = String(zimmet.zimmet_tarihi).slice(0, 10);
+            const tarih = turkiyeTarihiISO(zimmet.zimmet_tarihi);
             const [yil, ay, gun] = tarih.split("-");
 
             satir.insertCell().textContent = `${gun}.${ay}.${yil}`;
@@ -983,7 +998,7 @@ async function zimmetleriListele() {
             // İade tarihi varsa gün.ay.yıl biçiminde gösterir; yoksa çizgi koyar.
             const iadeTarihi = zimmet.iade_tarihi;
             if (iadeTarihi) {
-                const [iadeYil, iadeAy, iadeGun] = String(iadeTarihi).slice(0, 10).split("-");
+                const [iadeYil, iadeAy, iadeGun] = turkiyeTarihiISO(iadeTarihi).split("-");
                 satir.insertCell().textContent = `${iadeGun}.${iadeAy}.${iadeYil}`;
             } else {
                 satir.insertCell().textContent = "—";
@@ -1125,10 +1140,10 @@ function zimmetTarihiDuzenle(zimmet) {
     document.getElementById("zimmet-tarih-bilgi").textContent =
         `${zimmet.demirbas_adi} — ${zimmet.personel_adi}`; // Kaydı kullanıcıya gösterir.
     document.getElementById("zimmet-yeni-tarih").value =
-        String(zimmet.zimmet_tarihi).slice(0, 10); // Mevcut tarihi forma getirir.
+        turkiyeTarihiISO(zimmet.zimmet_tarihi); // Mevcut tarihi forma getirir.
     // İade edilmiş kayıtlarda iade tarihinden sonraki günleri seçtirmez.
     document.getElementById("zimmet-yeni-tarih").max = zimmet.iade_tarihi
-        ? String(zimmet.iade_tarihi).slice(0, 10) : "";
+        ? turkiyeTarihiISO(zimmet.iade_tarihi) : "";
     zimmetTarihModal.hidden = false; // Düzenleme penceresini açar.
 }
 
