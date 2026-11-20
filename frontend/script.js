@@ -332,6 +332,10 @@ zimmetBolumu.hidden = true;
         bolum.hidden = false;
     });
 
+    // Genel Bakış açıldığında en güncel demirbaş durumlarını ve sayaçları getirir.
+    demirbaslariGetir();
+    personelleriGetir();
+
    
 // Sol menüde seçili olan bütün bağlantıları temizler.
 document.querySelectorAll(".yan-menu nav a").forEach((menu) => {
@@ -920,6 +924,9 @@ zimmetFormAlani.hidden = true;
 
 // Yeni zimmet kaydını tabloda göstermek için listeyi yeniler.
 await zimmetleriListele();
+
+// Zimmet verildikten sonra Genel Bakış sayaçlarını ve demirbaş listesini de yeniler.
+await demirbaslariGetir();
 
 // Demirbaş seçim kutusundaki güncel durumları getirir.
 await zimmetDemirbaslariniGetir();
