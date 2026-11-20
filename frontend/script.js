@@ -545,6 +545,14 @@ islemHucre.appendChild(personelDuzenleButonu);
 // Pasif personel tekrar pasife alınamaz; butonu yalnızca aktifken gösterir.
 if (personel.durum === "Aktif") {
     islemHucre.appendChild(silButonu);
+} else {
+    // Pasif personel için yeniden aktifleştirme butonu gösterir.
+    const aktifButonu = document.createElement("button");
+    aktifButonu.type = "button";
+    aktifButonu.textContent = "Aktife Al";
+    aktifButonu.className = "duzenle-btn"; // Var olan mor buton tasarımını kullanır.
+    aktifButonu.addEventListener("click", () => personelAktifeAl(personel.id));
+    islemHucre.appendChild(aktifButonu);
 }
 
 // İşlemler sütununu tablo satırına ekler.
@@ -1061,3 +1069,42 @@ zimmetIadeOnayButonu.addEventListener("click", async () => {
         zimmetIadeOnayButonu.disabled = false; // Onay butonunu yeniden kullanılabilir yapar.
     }
 });
+
+/* PASİF PERSONELİ YENİDEN AKTİFLEŞTİRME */
+let aktifYapilacakPersonelId = null; // Onay bekleyen personelin ID'sini saklar.
+const personelAktifModal = document.getElementById("personel-aktif-modal");
+const personelAktifOnay = document.getElementById("personel-aktif-onay");
+
+function personelAktifeAl(id) { // Aktife Al butonuna basılınca onay penceresini açar.
+    aktifYapilacakPersonelId = id;
+    personelAktifModal.hidden = false;
+    personelAktifOnay.focus();
+}
+
+document.getElementById("personel-aktif-iptal").addEventListener("click", () => {
+    personelAktifModal.hidden = true; // Vazgeçilince pencereyi kapatır.
+    aktifYapilacakPersonelId = null; // Herhangi bir değişiklik yapmaz.
+});
+
+personelAktifOnay.addEventListener("click", async () => {
+    if (aktifYapilacakPersonelId === null || personelAktifOnay.disabled) return;
+
+    personelAktifOnay.disabled = true; // Aynı isteğin iki kez gönderilmesini önler.
+    try {
+        const cevap = await fetch(`/api/personeller/${aktifYapilacakPersonelId}/aktif`, {
+            method: "PUT" // Backend'deki aktifleştirme API'sini çağırır.
+        });
+        const sonuc = await cevap.json();
+        if (!cevap.ok) throw new Error(sonuc.mesaj || "Personel aktifleştirilemedi.");
+
+        personelAktifModal.hidden = true; // Başarılı işlemde pencereyi kapatır.
+        aktifYapilacakPersonelId = null;
+        await personelleriGetir(); // Güncel personel durumunu tabloda gösterir.
+        bildirimGoster(sonuc.mesaj || "Personel aktife alındı.", "basarili");
+    } catch (hata) {
+        bildirimGoster(hata.message, "hata"); // Hata varsa bildirimi gösterir.
+    } finally {
+        personelAktifOnay.disabled = false; // Butonu yeniden kullanılabilir yapar.
+    }
+});
+

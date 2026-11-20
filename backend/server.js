@@ -279,6 +279,35 @@ app.delete("/api/personeller/:id", async (req, res) => {
 });
 
 
+/* PASİF PERSONELİ YENİDEN AKTİFLEŞTİRME API'Sİ */
+app.put("/api/personeller/:id/aktif", async (req, res) => {
+    const id = req.params.id; // Aktifleştirilecek personelin ID'sini alır.
+
+    if (!/^[1-9]\d*$/.test(id)) { // ID'nin geçerli olup olmadığını kontrol eder.
+        return res.status(400).json({ mesaj: "Geçersiz personel ID'si." });
+    }
+
+    try {
+        // Yalnızca pasif personeli aktif yapar; diğer bilgileri ve zimmet geçmişini korur.
+        const [sonuc] = await db.query(
+            "UPDATE personeller SET durum = 'Aktif' WHERE id = ? AND durum = 'Pasif'",
+            [id]
+        );
+
+        if (sonuc.affectedRows === 0) { // Personel bulunamadıysa veya zaten aktifse hata verir.
+            const [personeller] = await db.query("SELECT id FROM personeller WHERE id = ?", [id]);
+            return res.status(personeller.length ? 409 : 404).json({
+                mesaj: personeller.length ? "Bu personel zaten aktif." : "Personel bulunamadı."
+            });
+        }
+
+        res.json({ mesaj: "Personel başarıyla aktife alındı." }); // Başarı mesajı gönderir.
+    } catch (hata) {
+        console.error("Personel aktifleştirme hatası:", hata);
+        res.status(500).json({ mesaj: "Personel aktifleştirilemedi." });
+    }
+});
+
 /* PERSONEL GÜNCELLEME API'Sİ */
 
 app.put("/api/personeller/:id", async (req, res) => {
