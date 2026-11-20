@@ -282,14 +282,20 @@ const menuPersoneller = document.getElementById("menu-personeller");
 // Personel bölümünü seçer.
 const personellerBolumu = document.getElementById("personeller-bolumu");
 
-// Genel Bakış sayfasındaki bölümleri seçer.
+// Genel Bakış bölümlerini seçer.
+// Personeller ve Zimmet İşlemleri bölümlerini dahil etmez.
 const genelBakisBolumleri = document.querySelectorAll(
-    ".ana-icerik > header, .ana-icerik > section:not(#personeller-bolumu)"
+    ".ana-icerik > header, .ana-icerik > section:not(#personeller-bolumu):not(#zimmet-bolumu)"
 );
 
 // Personeller menüsüne tıklanınca çalışır.
 menuPersoneller.addEventListener("click", (event) => {
     event.preventDefault(); // Sayfanın bağlantıya gitmesini engeller.
+
+
+// Zimmet İşlemleri bölümünü gizler.
+zimmetBolumu.hidden = true;
+
 
     // Genel Bakış bölümlerini gizler.
     genelBakisBolumleri.forEach((bolum) => {
@@ -299,14 +305,24 @@ menuPersoneller.addEventListener("click", (event) => {
     // Personel bölümünü gösterir.
     personellerBolumu.hidden = false;
 
-    // Aktif menü rengini değiştirir.
-    menuGenel.classList.remove("aktif");
-    menuPersoneller.classList.add("aktif");
+ // Sol menüdeki bütün seçimleri temizler.
+document.querySelectorAll(".yan-menu nav a").forEach((menu) => {
+    menu.classList.remove("aktif");
+});
+
+// Yalnızca Personeller menüsünü seçili yapar.
+menuPersoneller.classList.add("aktif");
+
 });
 
 // Genel Bakış menüsüne tıklanınca çalışır.
 menuGenel.addEventListener("click", (event) => {
     event.preventDefault();
+
+
+// Zimmet İşlemleri bölümünü gizler.
+zimmetBolumu.hidden = true;
+
 
     // Personel bölümünü gizler.
     personellerBolumu.hidden = true;
@@ -316,10 +332,49 @@ menuGenel.addEventListener("click", (event) => {
         bolum.hidden = false;
     });
 
-    // Aktif menü rengini değiştirir.
-    menuPersoneller.classList.remove("aktif");
-    menuGenel.classList.add("aktif");
+   
+// Sol menüde seçili olan bütün bağlantıları temizler.
+document.querySelectorAll(".yan-menu nav a").forEach((menu) => {
+    menu.classList.remove("aktif");
 });
+
+// Yalnızca Genel Bakış menüsünü seçili yapar.
+menuGenel.classList.add("aktif");
+
+});
+
+
+// ZİMMET İŞLEMLERİ MENÜ GEÇİŞİ
+
+// Sol menüdeki Zimmet İşlemleri bağlantısını seçer.
+const menuZimmet = document.getElementById("menu-zimmet");
+
+// Zimmet İşlemleri bölümünü seçer.
+const zimmetBolumu = document.getElementById("zimmet-bolumu");
+
+// Menü bağlantısına tıklanınca çalışır.
+menuZimmet.addEventListener("click", (event) => {
+    event.preventDefault(); // Sayfanın yeniden yönlenmesini engeller.
+
+    // Genel Bakış ve Personeller bölümünü gizler.
+    personellerBolumu.hidden = true;
+
+    // Genel Bakış bölümlerini gizler.
+genelBakisBolumleri.forEach((bolum) => {
+    bolum.hidden = true;
+});
+
+    // Zimmet İşlemleri bölümünü gösterir.
+    zimmetBolumu.hidden = false;
+
+    // Menüdeki aktif bağlantıyı günceller.
+    document.querySelectorAll(".yan-menu nav a").forEach((menu) => {
+        menu.classList.remove("aktif");
+    });
+
+    menuZimmet.classList.add("aktif");
+});
+
 
 
 /* PERSONEL EKLEME FORMUNU AÇMA VE KAPATMA */
