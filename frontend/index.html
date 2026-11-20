@@ -119,7 +119,6 @@
         </button>
     </div>
 
-
 <!-- YENİ PERSONEL EKLEME FORMU -->
 <div id="personel-form-alani" hidden>
 
@@ -187,7 +186,7 @@
             </tbody>
         </table>
     </div>
-
+</section> <!-- Personeller bölümünü kapatır. -->
 
 <!-- ZİMMET İŞLEMLERİ BÖLÜMÜ -->
 <section id="zimmet-bolumu" hidden>
@@ -201,6 +200,34 @@
             + Yeni Zimmet Ver
         </button>
     </div>
+
+
+<!-- Yeni zimmet verme formu -->
+<div id="zimmet-form-alani" hidden>
+    <form id="zimmet-form">
+
+        <!-- Demirbaş seçimi -->
+        <label for="zimmet-demirbas">Demirbaş Seç</label>
+        <select id="zimmet-demirbas" required>
+            <option value="">Demirbaş seçiniz</option>
+        </select>
+
+        <!-- Personel seçimi -->
+        <label for="zimmet-personel">Personel Seç</label>
+        <select id="zimmet-personel" required>
+            <option value="">Personel seçiniz</option>
+        </select>
+
+        <!-- Zimmet tarihi -->
+        <label for="zimmet-tarihi">Zimmet Tarihi</label>
+        <input type="date" id="zimmet-tarihi" required>
+
+        <button type="submit">Zimmet Ver</button>
+        <button type="button" id="zimmet-iptal-btn">Vazgeç</button>
+
+    </form>
+</div>
+
 
     <!-- Zimmet kayıtlarının listeleneceği alan -->
     <div class="tablo-alani">
@@ -228,8 +255,6 @@
 
 </section>
 
-
-</section>
 
         </main>
     </div>

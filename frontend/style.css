@@ -751,6 +751,83 @@ tbody tr:hover {
     background-color: #6D28D9;
 }
 
+/* hidden özelliği olan bölümleri ve formları gizler. */
+[hidden] {
+    display: none !important;
+}
+
+/* Yeni Zimmet Ver butonunun tasarımı */
+#zimmet-ekle-btn {
+    background-color: #7c3aed;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+/* Fare butonun üzerine gelince */
+#zimmet-ekle-btn:hover {
+    background-color: #6d28d9;
+}
+
+
+/* Zimmet formunun dış kutusu */
+#zimmet-form-alani {
+    background-color: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin: 20px 0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+/* Form elemanlarını alt alta yerleştirir */
+#zimmet-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Form etiketlerinin görünümü */
+#zimmet-form label {
+    font-weight: 600;
+    color: #4c1d95;
+}
+
+/* Seçim kutuları ve tarih alanı */
+#zimmet-form select,
+#zimmet-form input {
+    padding: 12px;
+    border: 1px solid #ddd6fe;
+    border-radius: 8px;
+    font-size: 14px;
+    background-color: white;
+}
+
+/* Form butonlarının görünümü */
+#zimmet-form button {
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Zimmet Ver butonu */
+#zimmet-form button[type="submit"] {
+    background-color: #7c3aed;
+    color: white;
+}
+
+/* Vazgeç butonu */
+#zimmet-iptal-btn {
+    background-color: #ede9fe;
+    color: #5b21b6;
+}
+
 
 
 

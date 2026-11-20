@@ -719,6 +719,123 @@ document.getElementById("personel-duzenle-form").addEventListener("submit", asyn
 });
 
 
+// ZİMMET FORMUNU AÇMA VE KAPATMA
+
+// Yeni Zimmet Ver butonunu seçer.
+const zimmetEkleButonu = document.getElementById("zimmet-ekle-btn");
+
+// Gizli zimmet formunu seçer.
+const zimmetFormAlani = document.getElementById("zimmet-form-alani");
+
+// Vazgeç butonunu seçer.
+const zimmetIptalButonu = document.getElementById("zimmet-iptal-btn");
+
+// Yeni Zimmet Ver butonuna basılınca formu açar.
+zimmetEkleButonu.addEventListener("click", () => {
+    zimmetFormAlani.hidden = false;
+});
+
+// Vazgeç butonuna basılınca formu kapatır.
+zimmetIptalButonu.addEventListener("click", () => {
+    zimmetFormAlani.hidden = true;
+
+    // Formdaki girilen bilgileri temizler.
+    document.getElementById("zimmet-form").reset();
+});
+
+// ZİMMET FORMUNA DEMİRBAŞLARI GETİRME
+
+// Demirbaş seçim kutusunu bulur.
+const zimmetDemirbasSecimi = document.getElementById("zimmet-demirbas");
+
+// Veritabanındaki demirbaşları getirir.
+async function zimmetDemirbaslariniGetir() {
+    try {
+        // Backend API'sinden demirbaş listesini alır.
+        const cevap = await fetch("/api/demirbaslar");
+
+        // Sunucudan gelen cevabı kontrol eder.
+        if (!cevap.ok) {
+            throw new Error("Demirbaşlar getirilemedi.");
+        }
+
+        // JSON verisini JavaScript dizisine dönüştürür.
+        const demirbaslar = await cevap.json();
+
+        // Önce eski seçenekleri temizler.
+        zimmetDemirbasSecimi.innerHTML =
+            '<option value="">Demirbaş seçiniz</option>';
+
+        // Her demirbaşı seçim kutusuna ekler.
+        demirbaslar.forEach((demirbas) => {
+            const secenek = document.createElement("option");
+
+            // Seçeneğin değeri demirbaşın ID'si olur.
+            secenek.value = demirbas.id;
+
+            // Kullanıcıya demirbaşın adı gösterilir.
+            secenek.textContent = demirbas.ad;
+
+            zimmetDemirbasSecimi.appendChild(secenek);
+        });
+
+    } catch (hata) {
+        // Hata varsa tarayıcı konsoluna yazar.
+        console.error("Zimmet demirbaş listesi hatası:", hata);
+    }
+}
+
+// Yeni Zimmet Ver butonuna basılınca listeyi günceller.
+zimmetEkleButonu.addEventListener("click", zimmetDemirbaslariniGetir);
+
+
+// ZİMMET FORMUNA PERSONELLERİ GETİRME
+
+// Personel seçim kutusunu bulur.
+const zimmetPersonelSecimi = document.getElementById("zimmet-personel");
+
+// Veritabanındaki personelleri getirir.
+async function zimmetPersonelleriniGetir() {
+    try {
+        // Backend API'sinden personel listesini alır.
+        const cevap = await fetch("/api/personeller");
+
+        // Sunucu yanıtını kontrol eder.
+        if (!cevap.ok) {
+            throw new Error("Personeller getirilemedi.");
+        }
+
+        // Gelen JSON verisini JavaScript dizisine dönüştürür.
+        const personeller = await cevap.json();
+
+        // Önce eski seçenekleri temizler.
+        zimmetPersonelSecimi.innerHTML =
+            '<option value="">Personel seçiniz</option>';
+
+        // Her personeli seçim kutusuna ekler.
+        personeller.forEach((personel) => {
+            const secenek = document.createElement("option");
+
+            // Seçeneğin değeri personelin ID'si olur.
+            secenek.value = personel.id;
+
+            // Kullanıcıya personelin adı ve soyadı gösterilir.
+            secenek.textContent = personel.ad_soyad;
+
+            zimmetPersonelSecimi.appendChild(secenek);
+        });
+
+    } catch (hata) {
+        // Hata varsa tarayıcı konsoluna yazar.
+        console.error("Zimmet personel listesi hatası:", hata);
+    }
+}
+
+// Yeni Zimmet Ver butonuna basılınca personelleri yükler.
+zimmetEkleButonu.addEventListener("click", zimmetPersonelleriniGetir);
+
+
+
 
 
 

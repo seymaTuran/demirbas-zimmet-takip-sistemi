@@ -334,6 +334,41 @@ app.put("/api/personeller/:id", async (req, res) => {
 });
 
 
+// ZİMMET KAYITLARINI LİSTELEME API'Sİ
+app.get("/api/zimmetler", async (req, res) => {
+    try {
+        // Zimmetleri demirbaş ve personel bilgileriyle getirir.
+        const [zimmetler] = await db.query(`
+            SELECT
+                z.id,
+                z.demirbas_id,
+                z.personel_id,
+                d.ad AS demirbas_adi,
+                p.ad_soyad AS personel_adi,
+                z.zimmet_tarihi,
+                z.iade_tarihi,
+                z.durum
+            FROM zimmetler z
+            INNER JOIN demirbaslar d ON z.demirbas_id = d.id
+            INNER JOIN personeller p ON z.personel_id = p.id
+            ORDER BY z.id ASC
+        `);
+
+        // Zimmet kayıtlarını JSON olarak gönderir.
+        res.json(zimmetler);
+
+    } catch (hata) {
+        // Hata ayrıntısını terminale yazar.
+        console.error("Zimmet listeleme hatası:", hata);
+
+        // Kullanıcıya genel hata mesajı gönderir.
+        res.status(500).json({
+            mesaj: "Zimmet kayıtları getirilemedi."
+        });
+    }
+});
+
+
 app.listen(PORT, () => { // Sunucuyu belirtilen portta başlatır.
     console.log(`Sunucu http://localhost:${PORT} adresinde çalışıyor.`); // Terminale bilgi yazar.
 });
