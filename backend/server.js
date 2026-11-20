@@ -1,0 +1,340 @@
+
+const express = require("express"); // Express kütüphanesini projeye dahil eder.
+
+const path = require("path"); // Dosya ve klasör yollarını oluşturmak için kullanılır.
+
+const app = express(); // Express uygulamasını oluşturur.
+
+
+const db = require("./db"); // db.js dosyasındaki MySQL bağlantısını kullanmamızı sağlar.
+
+
+const PORT = 3000; // Sunucunun çalışacağı port numarası.
+
+app.use(express.static(path.join(__dirname, "../frontend"))); // Frontend dosyalarını Express üzerinden sunar.
+
+app.use(express.json()); // İstekle gönderilen JSON verilerini okumamızı sağlar.
+
+const demirbaslar = [ // Demirbaşları tutacağımız dizi.
+    { id: 1, ad: "Laptop", durum: "Müsait" }, // Birinci demirbaş.
+    { id: 2, ad: "Monitör", durum: "Zimmetli" }, // İkinci demirbaş.
+    { id: 3, ad: "Yazıcı", durum: "Müsait" } // Üçüncü demirbaş.
+];
+
+
+app.post("/api/demirbaslar", async (req, res) => { // Yeni demirbaş ekleme isteğini karşılar.
+    const { ad, durum } = req.body; // Gönderilen demirbaş bilgilerini alır.
+
+    if (!ad || !durum) { // Eksik bilgi olup olmadığını kontrol eder.
+        return res.status(400).json({ mesaj: "Ad ve durum zorunludur." });
+    }
+
+    try {
+        const [sonuc] = await db.query(
+            "INSERT INTO demirbaslar (ad, durum) VALUES (?, ?)", // MySQL'e yeni kayıt ekler.
+            [ad, durum] // Soru işaretlerinin yerine güvenli şekilde değerleri yerleştirir.
+        );
+
+        res.status(201).json({ // Başarılı ekleme sonucunu gönderir.
+            mesaj: "Demirbaş başarıyla eklendi.",
+            demirbas: {
+                id: sonuc.insertId, // MySQL'in oluşturduğu yeni ID.
+                ad: ad,
+                durum: durum
+            }
+        });
+    } catch (hata) {
+        console.error("Veritabanı hatası:", hata.message); // Hatayı terminalde gösterir.
+        res.status(500).json({ mesaj: "Demirbaş eklenemedi." });
+    }
+});
+
+
+
+app.get("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş getirir.
+    try {
+        const id = Number(req.params.id); // URL'deki ID'yi sayıya dönüştürür.
+
+        if (!Number.isInteger(id) || id <= 0) { // ID'nin geçerli olup olmadığını kontrol eder.
+            return res.status(400).json({ mesaj: "Geçersiz ID." });
+        }
+
+        const [sonuc] = await db.query(
+            "SELECT * FROM demirbaslar WHERE id = ?", // MySQL'de belirtilen ID'yi arar.
+            [id] // ID'yi güvenli şekilde SQL sorgusuna gönderir.
+        );
+
+        if (sonuc.length === 0) { // Demirbaş bulunamadıysa kontrol eder.
+            return res.status(404).json({ mesaj: "Demirbaş bulunamadı." });
+        }
+
+        res.json(sonuc[0]); // Bulunan demirbaşı JSON olarak gönderir.
+
+    } catch (hata) {
+        console.error("Veritabanı hatası:", hata.message); // Hatayı terminalde gösterir.
+        res.status(500).json({ mesaj: "Demirbaş getirilemedi." }); // Hata yanıtı gönderir.
+    }
+});
+
+
+
+app.put("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş günceller.
+    try {
+        const id = Number(req.params.id); // URL'den ID'yi alır.
+        const { ad, durum } = req.body; // Gönderilen yeni bilgileri alır.
+
+        if (!Number.isInteger(id) || id <= 0) { // ID'yi kontrol eder.
+            return res.status(400).json({ mesaj: "Geçersiz ID." });
+        }
+
+        if (typeof ad !== "string" || !ad.trim() ||
+            typeof durum !== "string" || !durum.trim()) { // Boş veya eksik bilgileri kontrol eder.
+            return res.status(400).json({ mesaj: "Ad ve durum zorunludur." });
+        }
+
+        const [sonuc] = await db.query(
+            "UPDATE demirbaslar SET ad = ?, durum = ? WHERE id = ?", // MySQL kaydını günceller.
+            [ad.trim(), durum.trim(), id] // Yeni bilgileri güvenli şekilde gönderir.
+        );
+
+        if (sonuc.affectedRows === 0) { // Kayıt bulunamadıysa kontrol eder.
+            return res.status(404).json({ mesaj: "Demirbaş bulunamadı." });
+        }
+
+        res.json({
+            mesaj: "Demirbaş başarıyla güncellendi.",
+            demirbas: { id, ad: ad.trim(), durum: durum.trim() }
+        }); // Güncelleme sonucunu gönderir.
+
+    } catch (hata) {
+        console.error("Veritabanı hatası:", hata.message); // Hatayı terminale yazar.
+        res.status(500).json({ mesaj: "Demirbaş güncellenemedi." });
+    }
+});
+
+
+
+ 
+app.delete("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş siler.
+    try {
+        const id = Number(req.params.id); // URL'deki ID'yi sayıya dönüştürür.
+
+        if (!Number.isInteger(id) || id <= 0) { // ID'nin geçerli olup olmadığını kontrol eder.
+            return res.status(400).json({ mesaj: "Geçersiz ID." });
+        }
+
+        const [sonuc] = await db.query(
+            "DELETE FROM demirbaslar WHERE id = ?", // MySQL'den ilgili kaydı siler.
+            [id] // Silinecek demirbaşın ID'sini güvenli şekilde gönderir.
+        );
+
+        if (sonuc.affectedRows === 0) { // Silinecek kayıt bulunamadıysa kontrol eder.
+            return res.status(404).json({ mesaj: "Demirbaş bulunamadı." });
+        }
+
+        res.json({ mesaj: "Demirbaş başarıyla silindi." }); // Başarı mesajı gönderir.
+
+    } catch (hata) {
+        console.error("Veritabanı hatası:", hata.message); // Hatayı terminalde gösterir.
+        res.status(500).json({ mesaj: "Demirbaş silinemedi." });
+    }
+});
+
+
+app.get("/api/demirbaslar", async (req, res) => { // Tüm demirbaşları MySQL'den getirir.
+    try {
+        const [sonuc] = await db.query("SELECT * FROM demirbaslar"); // Veritabanındaki tüm demirbaşları sorgular.
+
+        res.json(sonuc); // Gelen kayıtları JSON olarak gönderir.
+    } catch (hata) {
+        console.error("Veritabanı hatası:", hata.message); // Hatayı terminalde gösterir.
+
+        res.status(500).json({ mesaj: "Demirbaşlar getirilemedi." }); // İstemciye hata mesajı gönderir.
+    }
+});
+
+
+/* PERSONELLERİ LİSTELEME API'Sİ */
+
+app.get("/api/personeller", async (req, res) => {
+    try {
+        // MySQL veritabanından bütün personelleri getirir.
+        const [personeller] = await db.query(
+            
+"SELECT * FROM personeller ORDER BY id ASC"
+
+        );
+
+        // Personel listesini JSON formatında gönderir.
+        res.json(personeller);
+
+    } catch (hata) {
+        // Hata oluşursa sunucu hata cevabı gönderir.
+        console.error("Personel listeleme hatası:", hata);
+
+        res.status(500).json({
+            mesaj: "Personeller listelenirken hata oluştu."
+        });
+    }
+});
+
+
+/* YENİ PERSONEL EKLEME API'Sİ */
+
+app.post("/api/personeller", async (req, res) => {
+    try {
+        // Kullanıcının gönderdiği bilgileri alır.
+        const { ad_soyad, departman, email } = req.body;
+
+        // Zorunlu alanların doldurulup doldurulmadığını kontrol eder.
+        if (!ad_soyad?.trim() || !departman?.trim()) {
+            return res.status(400).json({
+                mesaj: "Ad soyad ve departman alanları zorunludur."
+            });
+        }
+
+        // Personel bilgilerini MySQL veritabanına kaydeder.
+        const [sonuc] = await db.query(
+            "INSERT INTO personeller (ad_soyad, departman, email) VALUES (?, ?, ?)",
+            [ad_soyad.trim(), departman.trim(), email?.trim() || null]
+        );
+
+        // Başarılı işlem sonucunu gönderir.
+        res.status(201).json({
+            mesaj: "Personel başarıyla eklendi.",
+            id: sonuc.insertId
+        });
+
+    } catch (hata) {
+        // Aynı e-posta adresi tekrar kullanılırsa hata döndürür.
+        if (hata.code === "ER_DUP_ENTRY") {
+            return res.status(409).json({
+                mesaj: "Bu e-posta adresi zaten kayıtlı."
+            });
+        }
+
+        // Diğer veritabanı hatalarını kaydeder.
+        console.error("Personel ekleme hatası:", hata);
+
+        res.status(500).json({
+            mesaj: "Personel eklenirken bir hata oluştu."
+        });
+    }
+});
+
+
+/* PERSONEL SİLME API'Sİ */
+
+app.delete("/api/personeller/:id", async (req, res) => {
+    try {
+        // Silinecek personelin ID'sini alır.
+        const id = req.params.id;
+
+        // ID'nin geçerli bir pozitif tam sayı olduğunu kontrol eder.
+        if (!/^[1-9]\d*$/.test(id)) {
+            return res.status(400).json({
+                mesaj: "Geçersiz personel ID'si."
+            });
+        }
+
+        // Personeli MySQL veritabanından siler.
+        const [sonuc] = await db.query(
+            "DELETE FROM personeller WHERE id = ?",
+            [id]
+        );
+
+        // Bu ID'ye ait personel bulunamadıysa hata döndürür.
+        if (sonuc.affectedRows === 0) {
+            return res.status(404).json({
+                mesaj: "Personel bulunamadı."
+            });
+        }
+
+        // Başarılı silme sonucunu gönderir.
+        res.json({
+            mesaj: "Personel başarıyla silindi."
+        });
+
+    } catch (hata) {
+        // Veritabanı hatasını terminale yazar.
+        console.error("Personel silme hatası:", hata);
+
+        // Personel başka kayıtlarda kullanılıyorsa silinmesini engeller.
+        if (hata.code === "ER_ROW_IS_REFERENCED_2") {
+            return res.status(409).json({
+                mesaj: "Bu personele bağlı kayıtlar bulunduğu için silinemez."
+            });
+        }
+
+        // Diğer hataları kullanıcıya bildirir.
+        res.status(500).json({
+            mesaj: "Personel silinirken bir hata oluştu."
+        });
+    }
+});
+
+
+/* PERSONEL GÜNCELLEME API'Sİ */
+
+app.put("/api/personeller/:id", async (req, res) => {
+    try {
+        // Güncellenecek personelin ID'sini alır.
+        const id = req.params.id;
+
+        // Kullanıcının gönderdiği yeni bilgileri alır.
+        const { ad_soyad, departman, email } = req.body;
+
+        // ID'nin geçerli olup olmadığını kontrol eder.
+        if (!/^[1-9]\d*$/.test(id)) {
+            return res.status(400).json({
+                mesaj: "Geçersiz personel ID'si."
+            });
+        }
+
+        // Zorunlu alanların boş olup olmadığını kontrol eder.
+        if (!ad_soyad?.trim() || !departman?.trim()) {
+            return res.status(400).json({
+                mesaj: "Ad soyad ve departman zorunludur."
+            });
+        }
+
+        // Personelin bilgilerini MySQL'de günceller.
+        const [sonuc] = await db.query(
+            "UPDATE personeller SET ad_soyad = ?, departman = ?, email = ? WHERE id = ?",
+            [ad_soyad.trim(), departman.trim(), email?.trim() || null, id]
+        );
+
+        // Personel bulunamazsa hata döndürür.
+        if (sonuc.affectedRows === 0) {
+            return res.status(404).json({
+                mesaj: "Personel bulunamadı."
+            });
+        }
+
+        // Başarılı güncelleme cevabını gönderir.
+        res.json({
+            mesaj: "Personel başarıyla güncellendi."
+        });
+
+    } catch (hata) {
+        // Aynı e-posta adresi kullanılıyorsa hata döndürür.
+        if (hata.code === "ER_DUP_ENTRY") {
+            return res.status(409).json({
+                mesaj: "Bu e-posta adresi zaten kayıtlı."
+            });
+        }
+
+        // Diğer hataları terminale yazar.
+        console.error("Personel güncelleme hatası:", hata);
+
+        res.status(500).json({
+            mesaj: "Personel güncellenirken hata oluştu."
+        });
+    }
+});
+
+
+app.listen(PORT, () => { // Sunucuyu belirtilen portta başlatır.
+    console.log(`Sunucu http://localhost:${PORT} adresinde çalışıyor.`); // Terminale bilgi yazar.
+});
+

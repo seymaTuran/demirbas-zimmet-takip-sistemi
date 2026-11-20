@@ -1,0 +1,673 @@
+
+async function demirbaslariGetir() { // Backend'den demirbaşları getirir.
+    try {
+        const cevap = await fetch("http://localhost:3000/api/demirbaslar"); // API'ye GET isteği gönderir.
+
+        if (!cevap.ok) { // Sunucudan başarılı yanıt gelip gelmediğini kontrol eder.
+            throw new Error("Demirbaşlar alınamadı.");
+        }
+
+        const demirbaslar = await cevap.json(); // Gelen JSON verisini JavaScript dizisine dönüştürür.
+
+        const tablo = document.getElementById("demirbas-tablosu"); // HTML'deki tablo gövdesini bulur.
+        tablo.innerHTML = ""; // Önce eski tablo içeriğini temizler.
+
+        demirbaslar.forEach(demirbas => { // Her demirbaş için yeni satır oluşturur.
+            const satir = document.createElement("tr");
+
+            const idHucre = document.createElement("td"); // ID hücresini oluşturur.
+            idHucre.textContent = demirbas.id;
+
+            const adHucre = document.createElement("td"); // Demirbaş adı hücresini oluşturur.
+            adHucre.textContent = demirbas.ad;
+
+            const durumHucre = document.createElement("td"); // Durum hücresini oluşturur.
+            durumHucre.textContent = demirbas.durum;
+
+             
+const islemHucre = document.createElement("td"); // İşlemler için yeni hücre oluşturur.
+
+const silButonu = document.createElement("button"); // Sil butonunu oluşturur.
+silButonu.textContent = "Sil"; // Butonun üzerinde Sil yazar.
+silButonu.className = "sil-btn"; // CSS tasarımı için sınıf verir.
+
+silButonu.addEventListener("click", () => { // Sil butonuna tıklanınca çalışır.
+    demirbasSil(demirbas.id); // İlgili demirbaşın ID'sini silme fonksiyonuna gönderir.
+});
+
+
+const duzenleButonu = document.createElement("button"); // Düzenle butonunu oluşturur.
+duzenleButonu.textContent = "Düzenle"; // Butonun yazısını belirler.
+duzenleButonu.className = "duzenle-btn"; // CSS tasarımı için sınıf ekler.
+
+duzenleButonu.addEventListener("click", () => { // Butona tıklanınca çalışır.
+    demirbasDuzenle(demirbas.id); // Düzenlenecek demirbaşın ID'sini gönderir.
+});
+
+islemHucre.appendChild(duzenleButonu); // Düzenle butonunu Sil butonundan önce ekler.
+
+
+islemHucre.appendChild(silButonu); // Sil butonunu hücreye ekler.
+
+satir.append(idHucre, adHucre, durumHucre, islemHucre); // Hücreleri satıra ekler.
+tablo.appendChild(satir); // Satırı tabloya ekler.
+
+        });
+
+        document.getElementById("toplam-demirbas").textContent = demirbaslar.length; // Toplam sayıyı gösterir.
+
+        document.getElementById("musait-demirbas").textContent =
+            demirbaslar.filter(d => d.durum === "Müsait").length; // Müsait demirbaşları sayar.
+
+        document.getElementById("zimmetli-demirbas").textContent =
+            demirbaslar.filter(d => d.durum === "Zimmetli").length; // Zimmetli demirbaşları sayar.
+
+    } catch (hata) {
+        console.error("API bağlantı hatası:", hata.message); // Hatayı konsolda gösterir.
+        document.getElementById("demirbas-tablosu").textContent =
+            "Demirbaşlar yüklenemedi."; // Kullanıcıya hata mesajı gösterir.
+    }
+}
+
+demirbaslariGetir(); // Sayfa açıldığında fonksiyonu çalıştırır.
+
+const ekleButonu = document.getElementById("demirbas-ekle-btn"); // Yeni demirbaş ekle butonunu bulur.
+const formAlani = document.getElementById("demirbas-form-alani"); // Gizli form alanını bulur.
+const iptalButonu = document.getElementById("form-iptal-btn"); // İptal butonunu bulur.
+
+ekleButonu.addEventListener("click", () => { // Ekle butonuna tıklandığında çalışır.
+    formAlani.hidden = false; // Gizli formu görünür yapar.
+    ekleButonu.hidden = true; // Ekle butonunu geçici olarak gizler.
+});
+
+iptalButonu.addEventListener("click", () => { // İptal butonuna tıklandığında çalışır.
+    formAlani.hidden = true; // Formu tekrar gizler.
+    ekleButonu.hidden = false; // Ekle butonunu yeniden gösterir.
+});
+
+const demirbasFormu = document.getElementById("demirbas-form"); // Demirbaş ekleme formunu bulur.
+
+demirbasFormu.addEventListener("submit", async (event) => { // Form gönderildiğinde çalışır.
+    event.preventDefault(); // Sayfanın yenilenmesini engeller.
+
+    const ad = document.getElementById("demirbas-adi").value.trim(); // Demirbaş adını alır.
+    const durum = document.getElementById("demirbas-durumu").value; // Seçilen durumu alır.
+
+    try {
+        const cevap = await fetch("/api/demirbaslar", { // Backend'e POST isteği gönderir.
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ ad, durum }) // Bilgileri JSON formatında gönderir.
+        });
+
+        const sonuc = await cevap.json(); // Sunucunun yanıtını alır.
+
+        if (!cevap.ok) {
+            throw new Error(sonuc.mesaj || "Demirbaş eklenemedi.");
+        }
+
+       bildirimGoster("Demirbaş başarıyla eklendi!", "basarili"); // Sayfa içinde başarı bildirimi gösterir.
+
+        demirbasFormu.reset(); // Form alanlarını temizler.
+        formAlani.hidden = true; // Formu kapatır.
+        ekleButonu.hidden = false; // Ekle butonunu tekrar gösterir.
+
+        await demirbaslariGetir(); // Tabloyu ve istatistikleri yeniler.
+
+    } catch (hata) {
+        bildirimGoster(hata.message, "hata"); // Hata mesajını sayfa içinde gösterir.
+    }
+});
+
+
+
+let silinecekDemirbasId = null; // Silinmesi beklenen demirbaşın ID'sini tutar.
+
+async function demirbasSil(id) {
+    silinecekDemirbasId = id; // Seçilen demirbaşın ID'sini kaydeder.
+
+    document.getElementById("silme-modal").hidden = false; // Onay penceresini açar.
+}
+
+// Vazgeç butonuna basıldığında:
+document.getElementById("silme-iptal").addEventListener("click", () => {
+    document.getElementById("silme-modal").hidden = true; // Pencereyi kapatır.
+    silinecekDemirbasId = null; // Bekleyen silme işlemini iptal eder.
+});
+
+// Evet, Sil butonuna basıldığında:
+document.getElementById("silme-onay").addEventListener("click", async () => {
+
+    if (silinecekDemirbasId === null) return;
+
+    try {
+        const cevap = await fetch(`/api/demirbaslar/${silinecekDemirbasId}`, {
+            method: "DELETE"
+        });
+
+        const sonuc = await cevap.json();
+
+        if (!cevap.ok) {
+            throw new Error(sonuc.mesaj || "Demirbaş silinemedi.");
+        }
+
+        document.getElementById("silme-modal").hidden = true;
+        silinecekDemirbasId = null;
+
+        await demirbaslariGetir();
+
+    } catch (hata) {
+        alert(hata.message);
+    }
+});
+
+let bildirimZamanlayici; // Bildirimin kapanma süresini tutar.
+
+function bildirimGoster(mesaj, tur = "basarili") { // Sayfa içinde bildirim gösterir.
+    const bildirim = document.getElementById("bildirim"); // Bildirim kutusunu bulur.
+    const bildirimMetin = document.getElementById("bildirim-metin"); // Mesaj alanını bulur.
+
+    clearTimeout(bildirimZamanlayici); // Önceki kapanma zamanlayıcısını durdurur.
+
+    bildirimMetin.textContent = mesaj; // Bildirim mesajını yazar.
+    bildirim.className = `bildirim ${tur}`; // Başarı veya hata tasarımını seçer.
+    bildirim.hidden = false; // Bildirimi görünür yapar.
+
+    bildirimZamanlayici = setTimeout(() => { // Dört saniye sonra çalışır.
+        bildirim.hidden = true; // Bildirimi kapatır.
+    }, 4000);
+}
+
+document.getElementById("bildirim-kapat").addEventListener("click", () => {
+    clearTimeout(bildirimZamanlayici); // Otomatik kapanma süresini iptal eder.
+    document.getElementById("bildirim").hidden = true; // Bildirimi kapatır.
+});
+
+
+let duzenlenecekDemirbasId = null; // Düzenlenecek demirbaşın ID'sini tutar.
+
+// Düzenle butonuna basıldığında çalışır.
+async function demirbasDuzenle(id) {
+    try {
+        // Seçilen demirbaşın bilgilerini sunucudan alır.
+        const cevap = await fetch(`/api/demirbaslar/${id}`);
+
+        // Sunucudan gelen JSON verisini okur.
+        const demirbas = await cevap.json();
+
+        // Sunucu hata döndürürse işlemi durdurur.
+        if (!cevap.ok) {
+            throw new Error(demirbas.mesaj || "Demirbaş bilgileri alınamadı.");
+        }
+
+        // Düzenlenecek demirbaşın ID'sini saklar.
+        duzenlenecekDemirbasId = id;
+
+        // Mevcut demirbaş adını forma yerleştirir.
+        document.getElementById("duzenle-ad").value = demirbas.ad;
+
+        // Mevcut durumunu seçim kutusuna yerleştirir.
+        document.getElementById("duzenle-durum").value = demirbas.durum;
+
+        // Düzenleme penceresini açar.
+        document.getElementById("duzenle-modal").hidden = false;
+
+    } catch (hata) {
+        // Hata mesajını sayfanın içinde gösterir.
+        bildirimGoster(hata.message, "hata");
+    }
+}
+
+// Vazgeç butonuna basıldığında pencereyi kapatır.
+document.getElementById("duzenle-iptal").addEventListener("click", () => {
+    document.getElementById("duzenle-modal").hidden = true;
+    duzenlenecekDemirbasId = null;
+});
+
+document.getElementById("duzenle-form").addEventListener("submit", async (event) => {
+    event.preventDefault(); // Formun sayfayı yenilemesini engeller.
+
+    // Düzenlenecek demirbaşın ID'sini kontrol eder.
+    if (duzenlenecekDemirbasId === null) return;
+
+    // Kullanıcının girdiği yeni bilgileri alır.
+    const ad = document.getElementById("duzenle-ad").value.trim();
+    const durum = document.getElementById("duzenle-durum").value;
+
+    try {
+        // Güncellenen bilgileri sunucuya gönderir.
+        const cevap = await fetch(`/api/demirbaslar/${duzenlenecekDemirbasId}`, {
+            method: "PUT", // Mevcut kaydı güncellemek için kullanılır.
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ ad, durum }) // Bilgileri JSON formatına çevirir.
+        });
+
+        // Sunucudan gelen cevabı okur.
+        const sonuc = await cevap.json();
+
+        // Güncelleme başarısızsa hata oluşturur.
+        if (!cevap.ok) {
+            throw new Error(sonuc.mesaj || "Demirbaş güncellenemedi.");
+        }
+
+        // Düzenleme penceresini kapatır.
+        document.getElementById("duzenle-modal").hidden = true;
+
+        // Düzenlenen demirbaşın ID'sini temizler.
+        duzenlenecekDemirbasId = null;
+
+        // Tabloyu ve sayaçları günceller.
+        await demirbaslariGetir();
+
+        // Sayfanın içinde başarı bildirimi gösterir.
+        bildirimGoster("Demirbaş başarıyla güncellendi!", "basarili");
+
+    } catch (hata) {
+        // Hata mesajını sayfanın içinde gösterir.
+        bildirimGoster(hata.message, "hata");
+    }
+});
+
+
+/* GENEL BAKIŞ VE PERSONELLER ARASINDA GEÇİŞ */
+
+// Sol menü bağlantılarını seçer.
+const menuGenel = document.getElementById("menu-genel");
+const menuPersoneller = document.getElementById("menu-personeller");
+
+// Personel bölümünü seçer.
+const personellerBolumu = document.getElementById("personeller-bolumu");
+
+// Genel Bakış sayfasındaki bölümleri seçer.
+const genelBakisBolumleri = document.querySelectorAll(
+    ".ana-icerik > header, .ana-icerik > section:not(#personeller-bolumu)"
+);
+
+// Personeller menüsüne tıklanınca çalışır.
+menuPersoneller.addEventListener("click", (event) => {
+    event.preventDefault(); // Sayfanın bağlantıya gitmesini engeller.
+
+    // Genel Bakış bölümlerini gizler.
+    genelBakisBolumleri.forEach((bolum) => {
+        bolum.hidden = true;
+    });
+
+    // Personel bölümünü gösterir.
+    personellerBolumu.hidden = false;
+
+    // Aktif menü rengini değiştirir.
+    menuGenel.classList.remove("aktif");
+    menuPersoneller.classList.add("aktif");
+});
+
+// Genel Bakış menüsüne tıklanınca çalışır.
+menuGenel.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    // Personel bölümünü gizler.
+    personellerBolumu.hidden = true;
+
+    // Genel Bakış bölümlerini yeniden gösterir.
+    genelBakisBolumleri.forEach((bolum) => {
+        bolum.hidden = false;
+    });
+
+    // Aktif menü rengini değiştirir.
+    menuPersoneller.classList.remove("aktif");
+    menuGenel.classList.add("aktif");
+});
+
+
+/* PERSONEL EKLEME FORMUNU AÇMA VE KAPATMA */
+
+// Yeni Personel Ekle butonunu seçer.
+const personelEkleButonu = document.getElementById("personel-ekle-btn");
+
+// Personel ekleme formunun bulunduğu alanı seçer.
+const personelFormAlani = document.getElementById("personel-form-alani");
+
+// Vazgeç butonunu seçer.
+const personelIptalButonu = document.getElementById("personel-iptal");
+
+// Yeni Personel Ekle butonuna tıklandığında çalışır.
+personelEkleButonu.addEventListener("click", () => {
+    personelFormAlani.hidden = false; // Formu görünür yapar.
+    document.getElementById("personel-ad").focus(); // İmleci ad alanına getirir.
+});
+
+// Vazgeç butonuna tıklandığında çalışır.
+personelIptalButonu.addEventListener("click", () => {
+    personelFormAlani.hidden = true; // Formu gizler.
+    document.getElementById("personel-form").reset(); // Girilen bilgileri temizler.
+});
+
+/* YENİ PERSONELİ VERİTABANINA KAYDETME */
+
+document.getElementById("personel-form").addEventListener("submit", async (event) => {
+    event.preventDefault(); // Form gönderilince sayfanın yenilenmesini engeller.
+
+    // Kullanıcının forma yazdığı bilgileri alır.
+    const ad_soyad = document.getElementById("personel-ad").value.trim();
+    const departman = document.getElementById("personel-departman").value.trim();
+    const email = document.getElementById("personel-email").value.trim();
+
+    try {
+        // Personel bilgilerini backend API'sine gönderir.
+        const cevap = await fetch("/api/personeller", {
+            method: "POST", // Yeni personel kaydı oluşturur.
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ ad_soyad, departman, email })
+        });
+
+        // Sunucunun cevabını okur.
+        const sonuc = await cevap.json();
+
+        // İşlem başarısızsa hata oluşturur.
+        if (!cevap.ok) {
+            throw new Error(sonuc.mesaj || "Personel eklenemedi.");
+        }
+
+        // Formu temizler.
+        document.getElementById("personel-form").reset();
+
+        // Form alanını kapatır.
+        personelFormAlani.hidden = true;
+
+        await personelleriGetir(); // Yeni personeli veritabanından alarak tabloyu günceller.
+
+        // Sayfanın içinde başarı bildirimi gösterir.
+        bildirimGoster("Personel başarıyla eklendi!", "basarili");
+
+    } catch (hata) {
+        // Hata mesajını sayfanın içinde gösterir.
+        bildirimGoster(hata.message, "hata");
+    }
+});
+
+/* PERSONELLERİ VERİTABANINDAN GETİRME */
+
+async function personelleriGetir() {
+    try {
+        // MySQL'deki personelleri API üzerinden getirir.
+        const cevap = await fetch("/api/personeller");
+
+        // Sunucudan gelen JSON verisini okur.
+        const personeller = await cevap.json();
+
+        // Sunucu hata döndürürse işlemi durdurur.
+        if (!cevap.ok) {
+            throw new Error(personeller.mesaj || "Personeller getirilemedi.");
+        }
+
+
+// MySQL'den gelen toplam personel sayısını hesaplar.
+const toplamPersonel = personeller.length;
+
+// Genel Bakış sayfasındaki Personel Sayısı kartını günceller.
+document.getElementById("personel-sayisi").textContent = toplamPersonel;
+
+
+        // Personel tablosunun gövdesini bulur.
+        const tablo = document.getElementById("personel-tablo");
+
+        // Önce eski satırları temizler.
+        tablo.innerHTML = "";
+
+        // Her personel için yeni bir tablo satırı oluşturur.
+        personeller.forEach((personel) => {
+            const satir = document.createElement("tr");
+
+            // Personelin bilgilerini sırayla hücrelere ekler.
+            [
+                personel.id,
+                personel.ad_soyad,
+                personel.departman,
+                personel.email || "-"
+            ].forEach((bilgi) => {
+                const hucre = document.createElement("td");
+                hucre.textContent = bilgi;
+                satir.appendChild(hucre);
+            });
+
+            // İşlemler sütununu şimdilik boş oluşturur.
+            
+ // İşlemler sütununu oluşturur.
+const islemHucre = document.createElement("td");
+
+// Personel silme butonunu oluşturur.
+const silButonu = document.createElement("button");
+
+// Butonun üzerinde görünecek yazıyı belirler.
+silButonu.textContent = "Sil";
+
+// Mevcut kırmızı silme butonu tasarımını kullanır.
+silButonu.className = "sil-btn";
+
+// Butona basıldığında seçilen personelin ID'sini gönderir.
+silButonu.addEventListener("click", () => {
+    personelSil(personel.id);
+});
+
+
+/* PERSONEL DÜZENLE BUTONU */
+
+// Personel için Düzenle butonu oluşturur.
+const personelDuzenleButonu = document.createElement("button");
+
+// Butonun yazısını belirler.
+personelDuzenleButonu.textContent = "Düzenle";
+
+// Mevcut mor buton tasarımını kullanır.
+personelDuzenleButonu.className = "duzenle-btn";
+
+// Tıklanınca ilgili personelin ID'sini gönderir.
+personelDuzenleButonu.addEventListener("click", () => {
+    personelDuzenle(personel.id);
+});
+
+// Düzenle butonunu Sil butonundan önce ekler.
+islemHucre.appendChild(personelDuzenleButonu);
+
+
+// Sil butonunu işlemler sütununa ekler.
+islemHucre.appendChild(silButonu);
+
+// İşlemler sütununu tablo satırına ekler.
+satir.appendChild(islemHucre);
+
+
+            // Oluşturulan satırı tabloya ekler.
+            tablo.appendChild(satir);
+        });
+
+    } catch (hata) {
+        // Hataları sayfa içinde gösterir.
+        bildirimGoster(hata.message, "hata");
+    }
+}
+
+// Sayfa ilk açıldığında personelleri listeler.
+personelleriGetir();
+
+
+/* PERSONEL SİLME ONAY PENCERESİ */
+
+let silinecekPersonelId = null; // Silinmek istenen personelin ID'sini tutar.
+
+// Personelin Sil butonuna basıldığında çalışır.
+function personelSil(id) {
+    silinecekPersonelId = id; // Silinecek personelin ID'sini saklar.
+
+    // Sayfa içindeki onay penceresini açar.
+    document.getElementById("personel-sil-modal").hidden = false;
+}
+
+// Vazgeç butonuna basıldığında çalışır.
+document.getElementById("personel-sil-iptal").addEventListener("click", () => {
+
+    // Onay penceresini kapatır.
+    document.getElementById("personel-sil-modal").hidden = true;
+
+    // Bekleyen silme işlemini iptal eder.
+    silinecekPersonelId = null;
+});
+
+/* PERSONEL SİLME İŞLEMİNİ GERÇEKLEŞTİRME */
+
+// Evet, Sil butonuna basıldığında çalışır.
+document.getElementById("personel-sil-onay").addEventListener("click", async () => {
+
+    // Silinecek personel seçilmemişse işlemi durdurur.
+    if (silinecekPersonelId === null) return;
+
+    try {
+        // Seçilen personeli silmek için backend'e istek gönderir.
+        const cevap = await fetch(`/api/personeller/${silinecekPersonelId}`, {
+            method: "DELETE"
+        });
+
+        // Sunucudan gelen cevabı okur.
+        const sonuc = await cevap.json();
+
+        // Sunucu hata döndürürse işlemi durdurur.
+        if (!cevap.ok) {
+            throw new Error(sonuc.mesaj || "Personel silinemedi.");
+        }
+
+        // Silme onay penceresini kapatır.
+        document.getElementById("personel-sil-modal").hidden = true;
+
+        // Silinecek personelin ID'sini temizler.
+        silinecekPersonelId = null;
+
+        // Personel tablosunu yeniden günceller.
+        await personelleriGetir();
+
+        // Başarı mesajını sayfa içinde gösterir.
+        bildirimGoster("Personel başarıyla silindi!", "basarili");
+
+    } catch (hata) {
+        // Hata mesajını sayfa içinde gösterir.
+        bildirimGoster(hata.message, "hata");
+    }
+});
+
+
+/* PERSONEL DÜZENLEME PENCERESİNİ AÇMA VE KAPATMA */
+
+// Düzenlenecek personelin ID'sini saklar.
+let duzenlenecekPersonelId = null;
+
+// Düzenle butonuna basıldığında çalışır.
+async function personelDuzenle(id) {
+    try {
+        // Personellerin güncel bilgilerini sunucudan getirir.
+        const cevap = await fetch("/api/personeller");
+        const personeller = await cevap.json();
+
+        // Sunucu hata döndürürse işlemi durdurur.
+        if (!cevap.ok) {
+            throw new Error(personeller.mesaj || "Personeller getirilemedi.");
+        }
+
+        // Düzenlenecek personeli ID'sine göre bulur.
+        const personel = personeller.find(p => Number(p.id) === Number(id));
+
+        // Personel bulunamazsa hata gösterir.
+        if (!personel) {
+            throw new Error("Personel bulunamadı.");
+        }
+
+        // Düzenlenecek personelin ID'sini saklar.
+        duzenlenecekPersonelId = personel.id;
+
+        // Mevcut bilgileri form alanlarına yerleştirir.
+        document.getElementById("personel-duzenle-ad").value = personel.ad_soyad;
+        document.getElementById("personel-duzenle-departman").value = personel.departman;
+        document.getElementById("personel-duzenle-email").value = personel.email || "";
+
+        // Düzenleme penceresini açar.
+        document.getElementById("personel-duzenle-modal").hidden = false;
+
+    } catch (hata) {
+        // Hata mesajını sayfa içinde gösterir.
+        bildirimGoster(hata.message, "hata");
+    }
+}
+
+// Vazgeç butonuna basıldığında çalışır.
+document.getElementById("personel-duzenle-iptal").addEventListener("click", () => {
+
+    // Düzenleme penceresini kapatır.
+    document.getElementById("personel-duzenle-modal").hidden = true;
+
+    // Seçilen personelin ID'sini temizler.
+    duzenlenecekPersonelId = null;
+});
+
+
+/* PERSONEL BİLGİLERİNİ GÜNCELLEME */
+
+// Düzenleme formu gönderildiğinde çalışır.
+document.getElementById("personel-duzenle-form").addEventListener("submit", async (event) => {
+
+    event.preventDefault(); // Sayfanın yenilenmesini engeller.
+
+    // Düzenlenecek personel seçilmemişse işlemi durdurur.
+    if (duzenlenecekPersonelId === null) return;
+
+    // Formdaki güncel bilgileri alır.
+    const ad_soyad = document.getElementById("personel-duzenle-ad").value.trim();
+    const departman = document.getElementById("personel-duzenle-departman").value.trim();
+    const email = document.getElementById("personel-duzenle-email").value.trim();
+
+    try {
+        // Güncellenen bilgileri backend'e gönderir.
+        const cevap = await fetch(`/api/personeller/${duzenlenecekPersonelId}`, {
+            method: "PUT", // Mevcut personel kaydını günceller.
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ ad_soyad, departman, email })
+        });
+
+        // Sunucudan gelen cevabı okur.
+        const sonuc = await cevap.json();
+
+        // Güncelleme başarısızsa hata oluşturur.
+        if (!cevap.ok) {
+            throw new Error(sonuc.mesaj || "Personel güncellenemedi.");
+        }
+
+        // Düzenleme penceresini kapatır.
+        document.getElementById("personel-duzenle-modal").hidden = true;
+
+        // Düzenlenen personelin ID'sini temizler.
+        duzenlenecekPersonelId = null;
+
+        // Personel tablosunu yeniden günceller.
+        await personelleriGetir();
+
+        // Başarı mesajını sayfanın içinde gösterir.
+        bildirimGoster("Personel başarıyla güncellendi!", "basarili");
+
+    } catch (hata) {
+        // Hata mesajını sayfanın içinde gösterir.
+        bildirimGoster(hata.message, "hata");
+    }
+});
+
+
+
+
+
+
+
+
+

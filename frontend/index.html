@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8"> <!-- Türkçe karakterleri destekler. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Mobil uyumluluk sağlar. -->
+    <title>Demirbaş Zimmet Takip Sistemi</title> <!-- Tarayıcı sekmesindeki başlık. -->
+
+    <link rel="stylesheet" href="style.css"> <!-- CSS dosyamızı bağlar. -->
+</head>
+<body>
+
+    <div class="uygulama"> <!-- Uygulamanın ana kapsayıcısı. -->
+
+        <aside class="yan-menu"> <!-- Sol taraftaki menü. -->
+            <h2>💜 Demirbaş Takip</h2>
+
+            <nav>
+                
+<!-- Sol menü bağlantıları -->
+<a href="#" id="menu-genel" class="aktif">Genel Bakış</a>
+<a href="#" id="menu-demirbaslar">Demirbaşlar</a>
+<a href="#" id="menu-personeller">Personeller</a>
+<a href="#" id="menu-zimmet">Zimmet İşlemleri</a>
+
+            </nav>
+        </aside>
+
+        <main class="ana-icerik"> <!-- Sayfanın ana içerik alanı. -->
+
+            <header>
+                <h1>Genel Bakış</h1>
+                <p>Demirbaş Zimmet Takip Sistemi yönetim paneli</p>
+            </header>
+
+            <section class="istatistikler"> <!-- Özet bilgi kutuları. -->
+
+                <div class="kart">
+                    <h3>Toplam Demirbaş</h3>
+                    <p id="toplam-demirbas">0</p>
+                </div>
+
+                <div class="kart">
+                    <h3>Müsait Demirbaş</h3>
+                    <p id="musait-demirbas">0</p>
+                </div>
+
+                <div class="kart">
+                    <h3>Zimmetli Demirbaş</h3>
+                    <p id="zimmetli-demirbas">0</p>
+                </div>
+
+                <div class="kart">
+                    <h3>Personel Sayısı</h3>
+                    <p id="personel-sayisi">0</p>
+                </div>
+
+            </section>
+
+            <section class="tablo-alani"> <!-- Demirbaşların listeleneceği bölüm. -->
+                <h2>Demirbaş Listesi</h2>
+
+                <button id="demirbas-ekle-btn" type="button">
+    + Yeni Demirbaş Ekle
+</button>
+
+<!-- Yeni demirbaş ekleme formu -->
+<div id="demirbas-form-alani" hidden>
+
+    <h3>Yeni Demirbaş Ekle</h3>
+
+    <form id="demirbas-form">
+
+        <label for="demirbas-adi">Demirbaş Adı</label>
+        <input
+            type="text"
+            id="demirbas-adi"
+            placeholder="Örneğin: Monitör"
+            required
+        > <!-- Demirbaşın adını alır. -->
+
+        <label for="demirbas-durumu">Durum</label>
+        <select id="demirbas-durumu" required>
+            <option value="Müsait">Müsait</option>
+            <option value="Zimmetli">Zimmetli</option>
+        </select> <!-- Demirbaşın durumunu seçtirir. -->
+
+        <button type="submit">Kaydet</button>
+        <button type="button" id="form-iptal-btn">İptal</button>
+
+    </form>
+</div>
+
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Demirbaş Adı</th>
+                            <th>Durum</th>
+                            <th>İşlemler</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="demirbas-tablosu">
+                        <!-- Demirbaşlar JavaScript ile buraya eklenecek. -->
+                    </tbody>
+                </table>
+            </section>
+
+<!-- PERSONEL YÖNETİMİ BÖLÜMÜ -->
+<section id="personeller-bolumu" hidden>
+
+    <div class="personel-baslik">
+        <h2>Personel Yönetimi</h2>
+
+        <button type="button" id="personel-ekle-btn">
+            + Yeni Personel Ekle
+        </button>
+    </div>
+
+
+<!-- YENİ PERSONEL EKLEME FORMU -->
+<div id="personel-form-alani" hidden>
+
+    <form id="personel-form">
+
+        <h3>Yeni Personel Ekle</h3>
+
+        <!-- Personelin adı ve soyadı -->
+        <label for="personel-ad">Ad Soyad</label>
+        <input
+            type="text"
+            id="personel-ad"
+            placeholder="Ad Soyad"
+            required
+        >
+
+        <!-- Personelin çalıştığı departman -->
+        <label for="personel-departman">Departman</label>
+        <input
+            type="text"
+            id="personel-departman"
+            placeholder="Örneğin: Bilgi İşlem"
+            required
+        >
+
+        <!-- Personelin e-posta adresi -->
+        <label for="personel-email">E-posta</label>
+        <input
+            type="email"
+            id="personel-email"
+            placeholder="ornek@firma.com"
+        >
+
+        <!-- Form butonları -->
+        <div class="personel-form-butonlar">
+            <button type="button" id="personel-iptal">
+                Vazgeç
+            </button>
+
+            <button type="submit" id="personel-kaydet">
+                Personeli Kaydet
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+
+    <!-- Personel listesi -->
+    <div class="personel-tablo-kutu">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Ad Soyad</th>
+                    <th>Departman</th>
+                    <th>E-posta</th>
+                    <th>İşlemler</th>
+                </tr>
+            </thead>
+
+            <tbody id="personel-tablo">
+                <!-- Personeller JavaScript ile eklenecek. -->
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+        </main>
+    </div>
+
+
+
+<!-- DEMİRBAŞ SİLME ONAY PENCERESİ -->
+<div id="silme-modal" class="modal-overlay" hidden>
+
+    <div class="modal-kutu">
+
+        <div class="modal-ikon">
+            <span>🗑️</span>
+        </div>
+
+        <h3>Demirbaş Silinsin mi?</h3>
+
+        <p>
+            Bu demirbaşı silmek istediğine emin misin?
+            Bu işlem geri alınamaz.
+        </p>
+
+        <div class="modal-butonlar">
+            <button type="button" id="silme-iptal">Vazgeç</button>
+            <button type="button" id="silme-onay">Evet, Sil</button>
+            
+        </div>
+
+    </div>
+</div>
+
+<!-- Sayfa içi başarı ve hata bildirimleri -->
+<div id="bildirim" class="bildirim" role="status" aria-live="polite" hidden>
+    <span id="bildirim-metin"></span>
+    <button type="button" id="bildirim-kapat" aria-label="Bildirimi kapat">×</button>
+</div>
+
+
+<!-- DEMİRBAŞ DÜZENLEME PENCERESİ -->
+<div id="duzenle-modal" class="modal-overlay" hidden>
+
+    <div class="modal-kutu">
+
+        <h3>Demirbaş Düzenle</h3>
+
+        <form id="duzenle-form">
+
+            <label for="duzenle-ad">Demirbaş Adı</label>
+            <input
+                type="text"
+                id="duzenle-ad"
+                placeholder="Demirbaş adını giriniz"
+                required
+            >
+
+            <label for="duzenle-durum">Durum</label>
+            <select id="duzenle-durum" required>
+                <option value="Müsait">Müsait</option>
+                <option value="Zimmetli">Zimmetli</option>
+            </select>
+
+            <div class="modal-butonlar">
+                <button type="button" id="duzenle-iptal">
+                    Vazgeç
+                </button>
+
+                <button type="submit" id="duzenle-kaydet">
+                    Değişiklikleri Kaydet
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+
+<!-- PERSONEL SİLME ONAY PENCERESİ -->
+<div id="personel-sil-modal" class="modal-overlay" hidden>
+
+    <div class="modal-kutu">
+
+        <!-- Silme simgesi -->
+        <div class="modal-ikon">
+            <span>🗑️</span>
+        </div>
+
+        <!-- Pencere başlığı -->
+        <h3>Personel Silinsin mi?</h3>
+
+        <!-- Kullanıcıya gösterilecek açıklama -->
+        <p>
+            Bu personeli silmek istediğine emin misin?
+            Bu işlem geri alınamaz.
+        </p>
+
+        <!-- Onay ve iptal butonları -->
+        <div class="modal-butonlar">
+
+            <button type="button" id="personel-sil-iptal">
+                Vazgeç
+            </button>
+
+            <button type="button" id="personel-sil-onay">
+                Evet, Sil
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- PERSONEL DÜZENLEME PENCERESİ -->
+<div id="personel-duzenle-modal" class="modal-overlay" hidden>
+
+    <div class="modal-kutu">
+
+        <h3>Personel Bilgilerini Düzenle</h3>
+
+        <!-- Personel düzenleme formu -->
+        <form id="personel-duzenle-form">
+
+            <!-- Ad soyad alanı -->
+            <label for="personel-duzenle-ad">Ad Soyad</label>
+            <input
+                type="text"
+                id="personel-duzenle-ad"
+                required
+            >
+
+            <!-- Departman alanı -->
+            <label for="personel-duzenle-departman">Departman</label>
+            <input
+                type="text"
+                id="personel-duzenle-departman"
+                required
+            >
+
+            <!-- E-posta alanı -->
+            <label for="personel-duzenle-email">E-posta</label>
+            <input
+                type="email"
+                id="personel-duzenle-email"
+            >
+
+            <!-- Pencere butonları -->
+            <div class="modal-butonlar">
+
+                <button type="button" id="personel-duzenle-iptal">
+                    Vazgeç
+                </button>
+
+                <button type="submit" id="personel-duzenle-kaydet">
+                    Değişiklikleri Kaydet
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+ <script src="script.js"></script> <!-- JavaScript dosyamızı bağlar. -->
+</body>
+</html>

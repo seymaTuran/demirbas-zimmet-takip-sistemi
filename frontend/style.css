@@ -1,0 +1,759 @@
+
+* {
+    margin: 0; /* Varsayılan dış boşlukları kaldırır. */
+    padding: 0; /* Varsayılan iç boşlukları kaldırır. */
+    box-sizing: border-box; /* Elemanların boyutlarını düzenler. */
+}
+
+body {
+    font-family: Arial, sans-serif; /* Yazı tipini belirler. */
+    background-color: #F8F7FC; /* Açık renk arka plan oluşturur. */
+    color: #25213B; /* Yazı rengini belirler. */
+}
+
+.uygulama {
+    display: flex; /* Yan menüyü ve içeriği yan yana yerleştirir. */
+    min-height: 100vh; /* Sayfanın ekran yüksekliğini kaplamasını sağlar. */
+}
+
+/* SOL MENÜ */
+
+.yan-menu {
+    width: 250px; /* Menünün genişliğini belirler. */
+    background-color: #6D28D9; /* Mor arka plan oluşturur. */
+    color: white;
+    padding: 30px 20px;
+}
+
+.yan-menu h2 {
+    font-size: 21px;
+    margin-bottom: 45px;
+}
+
+.yan-menu nav {
+    display: flex;
+    flex-direction: column; /* Menü bağlantılarını alt alta dizer. */
+    gap: 12px;
+}
+
+.yan-menu a {
+    color: white;
+    text-decoration: none; /* Bağlantıların alt çizgisini kaldırır. */
+    padding: 14px;
+    border-radius: 10px; /* Köşeleri yuvarlatır. */
+    transition: background-color 0.2s;
+}
+
+.yan-menu a:hover,
+.yan-menu a.aktif {
+    background-color: #8B5CF6; /* Seçili menüye açık mor renk verir. */
+}
+
+/* ANA İÇERİK */
+
+.ana-icerik {
+    flex: 1; /* Kalan ekran genişliğini kullanır. */
+    padding: 40px;
+    min-width: 0;
+}
+
+header h1 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+header p {
+    color: #777089;
+    margin-bottom: 35px;
+}
+
+/* İSTATİSTİK KARTLARI */
+
+.istatistikler {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); /* Dört eşit sütun oluşturur. */
+    gap: 20px;
+    margin-bottom: 35px;
+}
+
+.kart {
+    background-color: white;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(60, 30, 100, 0.06); /* Hafif gölge ekler. */
+}
+
+.kart h3 {
+    color: #777089;
+    font-size: 15px;
+    margin-bottom: 18px;
+}
+
+.kart p {
+    color: #6D28D9;
+    font-size: 32px;
+    font-weight: bold;
+}
+
+/* DEMİRBAŞ TABLOSU */
+
+.tablo-alani {
+    background-color: white;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(60, 30, 100, 0.06);
+    overflow-x: auto; /* Dar ekranlarda tablonun taşmasını önler. */
+}
+
+.tablo-alani h2 {
+    margin-bottom: 25px;
+    font-size: 21px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse; /* Tablo kenarlıklarını birleştirir. */
+}
+
+th, td {
+    padding: 16px;
+    text-align: left;
+    border-bottom: 1px solid #EEE8F8;
+}
+
+th {
+    background-color: #F3E8FF;
+    color: #6D28D9;
+}
+
+tbody tr:hover {
+    background-color: #FAF7FF; /* Satırın üzerine gelince rengini değiştirir. */
+}
+
+/* KÜÇÜK EKRANLAR */
+
+@media (max-width: 1000px) {
+    .istatistikler {
+        grid-template-columns: repeat(2, 1fr); /* Kartları iki sütuna indirir. */
+    }
+}
+
+@media (max-width: 650px) {
+    .uygulama {
+        flex-direction: column; /* Menüyü içeriğin üzerine taşır. */
+    }
+
+    .yan-menu {
+        width: 100%;
+    }
+
+    .ana-icerik {
+        padding: 20px;
+    }
+
+    .istatistikler {
+        grid-template-columns: 1fr; /* Kartları alt alta dizer. */
+    }
+}
+
+/* YENİ DEMİRBAŞ EKLE BUTONU */
+
+#demirbas-ekle-btn {
+    background-color: #6D28D9; /* Butonun arka planını mor yapar. */
+    color: white; /* Yazı rengini beyaz yapar. */
+    border: none; /* Varsayılan kenarlığı kaldırır. */
+    padding: 12px 20px; /* Butonun iç boşluklarını ayarlar. */
+    border-radius: 9px; /* Köşeleri yuvarlatır. */
+    font-size: 14px; /* Yazı boyutunu belirler. */
+    font-weight: bold; /* Yazıyı kalınlaştırır. */
+    cursor: pointer; /* Üzerine gelince el işareti gösterir. */
+    margin-bottom: 20px; /* Buton ile tablo arasına boşluk bırakır. */
+    transition: background-color 0.2s; /* Renk değişimini yumuşatır. */
+}
+
+#demirbas-ekle-btn:hover {
+    background-color: #5B21B6; /* Fare üzerine gelince koyu mor olur. */
+}
+
+/* DEMİRBAŞ EKLEME FORMU */
+
+#demirbas-form-alani {
+    background-color: #FAF7FF; /* Formun arka planını açık mor yapar. */
+    border: 1px solid #E9D5FF; /* İnce mor kenarlık ekler. */
+    border-radius: 12px; /* Köşeleri yuvarlatır. */
+    padding: 25px; /* İç boşluk oluşturur. */
+    margin-bottom: 25px; /* Tabloyla arasında boşluk bırakır. */
+}
+
+#demirbas-form-alani[hidden] {
+    display: none; /* Form gizliyken görünmesini engeller. */
+}
+
+#demirbas-form-alani h3 {
+    color: #6D28D9; /* Başlığı mor yapar. */
+    margin-bottom: 20px;
+}
+
+#demirbas-form {
+    display: flex; /* Form elemanlarını düzenler. */
+    flex-direction: column; /* Elemanları alt alta sıralar. */
+    gap: 12px; /* Elemanlar arasında boşluk bırakır. */
+}
+
+#demirbas-form label {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+#demirbas-form input,
+#demirbas-form select {
+    padding: 12px; /* Yazı alanlarının iç boşluğunu ayarlar. */
+    border: 1px solid #D8B4FE;
+    border-radius: 8px;
+    font-size: 14px;
+    background-color: white;
+}
+
+#demirbas-form input:focus,
+#demirbas-form select:focus {
+    outline: 2px solid #A78BFA; /* Seçilen alanı mor çizgiyle vurgular. */
+    border-color: #A78BFA;
+}
+
+#demirbas-form button {
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+#demirbas-form button[type="submit"] {
+    background-color: #6D28D9; /* Kaydet butonunu mor yapar. */
+    color: white;
+}
+
+#demirbas-form button[type="submit"]:hover {
+    background-color: #5B21B6;
+}
+
+#form-iptal-btn {
+    background-color: #EDE9F3; /* İptal butonunu açık gri-mor yapar. */
+    color: #4B4065;
+}
+
+#form-iptal-btn:hover {
+    background-color: #DDD6E8;
+}
+
+
+/* DEMİRBAŞ SİL BUTONU */
+
+.sil-btn {
+    background-color: #FEE2E2; /* Açık kırmızı arka plan. */
+    color: #B91C1C; /* Koyu kırmızı yazı. */
+    border: none;
+    padding: 9px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.sil-btn:hover {
+    background-color: #FECACA; /* Üzerine gelince koyulaşır. */
+    
+}
+
+/* SİLME ONAY PENCERESİ */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(35, 20, 60, 0.55);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    padding: 20px;
+}
+
+.modal-overlay[hidden] {
+    display: none;
+}
+
+.modal-kutu {
+    background: white;
+    width: 100%;
+    max-width: 400px;
+    padding: 30px;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(50, 20, 90, 0.2);
+    animation: modalAcil 0.25s ease;
+}
+
+.modal-ikon {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 18px;
+    background: #FEE2E2;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+}
+
+.modal-kutu h3 {
+    color: #4C1D95;
+    margin-bottom: 12px;
+}
+
+.modal-kutu p {
+    color: #77718A;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+.modal-butonlar {
+    display: flex;
+    gap: 12px;
+}
+
+.modal-butonlar button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 9px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#silme-iptal {
+    background: #EDE9F3;
+    color: #514568;
+}
+
+#silme-onay {
+    background: #DC2626;
+    color: white;
+}
+
+#silme-iptal:hover {
+    background: #DDD6E8;
+}
+
+#silme-onay:hover {
+    background: #B91C1C;
+}
+
+@keyframes modalAcil  {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* SAYFA İÇİ BİLDİRİM KUTUSU */
+
+.bildirim {
+    position: fixed; /* Bildirimi ekranda sabit tutar. */
+    top: 25px; /* Üstten boşluk bırakır. */
+    right: 25px; /* Sağdan boşluk bırakır. */
+    z-index: 10000; /* Diğer sayfa elemanlarının üzerinde gösterir. */
+    display: flex; /* Yazıyı ve kapatma butonunu yan yana dizer. */
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 16px 20px;
+    min-width: 280px;
+    max-width: 400px;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(50, 20, 90, 0.15);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Bildirim gizliyken görünmemesini sağlar. */
+.bildirim[hidden] {
+    display: none;
+}
+
+/* Başarılı işlem bildirimi */
+.bildirim.basarili {
+    background-color: #F0FDF4;
+    color: #166534;
+    border-left: 5px solid #22C55E;
+}
+
+/* Hata bildirimi */
+.bildirim.hata {
+    background-color: #FEF2F2;
+    color: #991B1B;
+    border-left: 5px solid #EF4444;
+}
+
+/* Bildirimi kapatma butonu */
+#bildirim-kapat {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+/* DEMİRBAŞ DÜZENLE BUTONU */
+
+.duzenle-btn {
+    background-color: #EDE9FE; /* Açık mor arka plan oluşturur. */
+    color: #6D28D9; /* Yazı rengini koyu mor yapar. */
+    border: none; /* Varsayılan kenarlığı kaldırır. */
+    padding: 9px 16px; /* Butonun iç boşluklarını ayarlar. */
+    border-radius: 7px; /* Köşeleri yuvarlatır. */
+    font-size: 13px; /* Yazı boyutunu belirler. */
+    font-weight: bold; /* Yazıyı kalınlaştırır. */
+    cursor: pointer; /* Fare üzerine gelince el işareti gösterir. */
+    margin-right: 8px; /* Sil butonuyla arasında boşluk bırakır. */
+    transition: background-color 0.2s; /* Renk geçişini yumuşatır. */
+}
+
+.duzenle-btn:hover {
+    background-color: #DDD6FE; /* Fare üzerine gelince rengi koyulaştırır. */
+}
+
+
+/* DEMİRBAŞ DÜZENLEME PENCERESİ */
+
+/* Düzenleme penceresinin başlığı */
+#duzenle-modal h3 {
+    color: #6D28D9; /* Mor başlık rengi */
+    margin-bottom: 20px;
+    font-size: 22px;
+}
+
+/* Form elemanlarını alt alta yerleştirir */
+#duzenle-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Form etiketleri */
+#duzenle-form label {
+    font-weight: 600;
+    color: #4B3B63;
+    font-size: 14px;
+}
+
+/* Metin kutusu ve durum seçimi */
+#duzenle-form input,
+#duzenle-form select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #DDD6FE;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+/* Kullanıcı kutuya tıkladığında */
+#duzenle-form input:focus,
+#duzenle-form select:focus {
+    border-color: #7C3AED;
+}
+
+/* Vazgeç butonu */
+#duzenle-iptal {
+    background-color: #EDE9FE;
+    color: #6D28D9;
+    border: none;
+    padding: 11px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* Kaydet butonu */
+#duzenle-kaydet {
+    background-color: #7C3AED;
+    color: white;
+    border: none;
+    padding: 11px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* Kaydet butonunun üzerine gelindiğinde */
+#duzenle-kaydet:hover {
+    background-color: #6D28D9;
+}
+
+/* PERSONEL YÖNETİMİ SAYFASI */
+
+/* Personel sayfasının başlık alanı */
+.personel-baslik {
+    display: flex; /* Başlık ve butonu yan yana yerleştirir. */
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    gap: 15px;
+}
+
+/* Personel Yönetimi başlığı */
+.personel-baslik h2 {
+    color: #4C1D95; /* Koyu mor başlık */
+    font-size: 24px;
+    margin: 0;
+}
+
+/* Yeni Personel Ekle butonu */
+#personel-ekle-btn {
+    background-color: #7C3AED;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+/* Butonun üzerine gelindiğinde */
+#personel-ekle-btn:hover {
+    background-color: #6D28D9;
+}
+
+/* Personel tablosunun beyaz kutusu */
+.personel-tablo-kutu {
+    background-color: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(76, 29, 149, 0.08);
+    overflow-x: auto;
+}
+
+/* Personel tablosu */
+.personel-tablo-kutu table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+/* Tablo başlıkları */
+.personel-tablo-kutu th {
+    background-color: #F3E8FF;
+    color: #5B21B6;
+    text-align: left;
+    padding: 15px;
+    font-size: 14px;
+}
+
+/* Tablo hücreleri */
+.personel-tablo-kutu td {
+    padding: 15px;
+    border-bottom: 1px solid #F1F1F4;
+    font-size: 14px;
+    color: #374151;
+}
+
+/* Satırın üzerine gelindiğinde */
+.personel-tablo-kutu tbody tr:hover {
+    background-color: #FAF5FF;
+}
+
+/* Gizli personel bölümünün görünmesini engeller */
+#personeller-bolumu[hidden] {
+    display: none;
+}
+
+/* PERSONEL EKLEME FORMU */
+
+/* Formun dış kutusu */
+#personel-form-alani {
+    background-color: white; /* Beyaz arka plan */
+    padding: 25px; /* İç boşluk */
+    border-radius: 12px; /* Yuvarlatılmış köşeler */
+    margin-bottom: 25px; /* Tabloyla arasındaki boşluk */
+    box-shadow: 0 4px 15px rgba(76, 29, 149, 0.08);
+}
+
+/* Form gizliyken görünmesini engeller */
+#personel-form-alani[hidden] {
+    display: none;
+}
+
+/* Form alanlarını alt alta sıralar */
+#personel-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Form başlığı */
+#personel-form h3 {
+    color: #5B21B6;
+    font-size: 20px;
+    margin: 0 0 10px;
+}
+
+/* Form etiketleri */
+#personel-form label {
+    color: #4B3B63;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Bilgi giriş kutuları */
+#personel-form input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #DDD6FE;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+/* Kullanıcı giriş kutusuna tıkladığında */
+#personel-form input:focus {
+    border-color: #7C3AED;
+}
+
+/* Form butonlarının bulunduğu alan */
+.personel-form-butonlar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+/* Vazgeç butonu */
+#personel-iptal {
+    background-color: #EDE9FE;
+    color: #6D28D9;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* Kaydet butonu */
+#personel-kaydet {
+    background-color: #7C3AED;
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* Kaydet butonunun üzerine gelindiğinde */
+#personel-kaydet:hover {
+    background-color: #6D28D9;
+}
+
+/* PERSONEL SİLME ONAY BUTONU */
+
+#personel-sil-onay {
+    background-color: #DC2626; /* Kırmızı arka plan */
+    color: white; /* Beyaz yazı */
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Fare üzerine gelince koyu kırmızı olur */
+#personel-sil-onay:hover {
+    background-color: #B91C1C;
+}
+
+/* Vazgeç butonu */
+#personel-sil-iptal {
+    background-color: #EDE9FE;
+    color: #6D28D9;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+
+/* PERSONEL DÜZENLEME PENCERESİ */
+
+/* Form alanlarını alt alta sıralar */
+#personel-duzenle-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Formun başlığı */
+#personel-duzenle-modal h3 {
+    color: #5B21B6;
+    margin-bottom: 20px;
+}
+
+/* Giriş alanlarının başlıkları */
+#personel-duzenle-form label {
+    color: #4B3B63;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Bilgi giriş kutuları */
+#personel-duzenle-form input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #DDD6FE;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+/* Giriş kutusuna tıklanınca mor çerçeve gösterir */
+#personel-duzenle-form input:focus {
+    border-color: #7C3AED;
+}
+
+/* Vazgeç butonu */
+#personel-duzenle-iptal {
+    background-color: #EDE9FE;
+    color: #6D28D9;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* Kaydet butonu */
+#personel-duzenle-kaydet {
+    background-color: #7C3AED;
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Kaydet butonunun üzerine gelindiğinde */
+#personel-duzenle-kaydet:hover {
+    background-color: #6D28D9;
+}
+
+
+
+
+
+
+
