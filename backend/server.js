@@ -369,6 +369,130 @@ app.get("/api/zimmetler", async (req, res) => {
 });
 
 
+// YENİ ZİMMET VERME API'Sİ
+app.post("/api/zimmetler", async (req, res) => {
+
+    // Formdan gönderilen bilgileri alır.
+    const { demirbas_id, personel_id, zimmet_tarihi } = req.body;
+
+    // ID değerlerini sayıya dönüştürür.
+    const demirbasId = Number(demirbas_id);
+    const personelId = Number(personel_id);
+
+    // Eksik veya geçersiz bilgileri kontrol eder.
+    if (
+        !Number.isInteger(demirbasId) || demirbasId <= 0 ||
+        !Number.isInteger(personelId) || personelId <= 0 ||
+        typeof zimmet_tarihi !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(zimmet_tarihi)
+    ) {
+        return res.status(400).json({
+            mesaj: "Geçerli demirbaş, personel ve tarih seçiniz."
+        });
+    }
+
+    let baglanti;
+
+    try {
+        // Havuzdan bir veritabanı bağlantısı alır.
+        baglanti = await db.getConnection();
+
+        // İşlemleri tek bir transaction içinde başlatır.
+        await baglanti.beginTransaction();
+
+        // Demirbaşı kilitleyerek eş zamanlı atamaları engeller.
+        const [demirbaslar] = await baglanti.query(
+            "SELECT id, durum FROM demirbaslar WHERE id = ? FOR UPDATE",
+            [demirbasId]
+        );
+
+        // Demirbaşın mevcut olup olmadığını kontrol eder.
+        if (demirbaslar.length === 0) {
+            await baglanti.rollback();
+            return res.status(404).json({
+                mesaj: "Demirbaş bulunamadı."
+            });
+        }
+
+        // Yalnızca müsait demirbaşlara zimmet verilebilir.
+        if (demirbaslar[0].durum !== "Müsait") {
+            await baglanti.rollback();
+            return res.status(409).json({
+                mesaj: "Bu demirbaş müsait değil."
+            });
+        }
+
+        // Personelin veritabanında olup olmadığını kontrol eder.
+        const [personeller] = await baglanti.query(
+            "SELECT id FROM personeller WHERE id = ?",
+            [personelId]
+        );
+
+        if (personeller.length === 0) {
+            await baglanti.rollback();
+            return res.status(404).json({
+                mesaj: "Personel bulunamadı."
+            });
+        }
+
+        // Aynı demirbaş için aktif zimmet var mı kontrol eder.
+        const [aktifZimmetler] = await baglanti.query(
+            "SELECT id FROM zimmetler WHERE demirbas_id = ? AND durum = 'Aktif'",
+            [demirbasId]
+        );
+
+        if (aktifZimmetler.length > 0) {
+            await baglanti.rollback();
+            return res.status(409).json({
+                mesaj: "Bu demirbaş zaten zimmetli."
+            });
+        }
+
+        // Yeni zimmet kaydını oluşturur.
+        const [sonuc] = await baglanti.query(
+            `INSERT INTO zimmetler
+             (demirbas_id, personel_id, zimmet_tarihi, durum)
+             VALUES (?, ?, ?, 'Aktif')`,
+            [demirbasId, personelId, zimmet_tarihi]
+        );
+
+        // Demirbaşın durumunu Zimmetli yapar.
+        await baglanti.query(
+            "UPDATE demirbaslar SET durum = 'Zimmetli' WHERE id = ?",
+            [demirbasId]
+        );
+
+        // Her iki veritabanı değişikliğini birlikte kaydeder.
+        await baglanti.commit();
+
+        // Başarılı işlem sonucunu frontend'e gönderir.
+        res.status(201).json({
+            mesaj: "Zimmet başarıyla oluşturuldu.",
+            id: sonuc.insertId
+        });
+
+    } catch (hata) {
+        // Hata oluşursa yapılan değişiklikleri geri alır.
+        if (baglanti) {
+            await baglanti.rollback();
+        }
+
+        console.error("Zimmet oluşturma hatası:", hata);
+
+        res.status(500).json({
+            mesaj: "Zimmet oluşturulurken bir hata oluştu."
+        });
+
+    } finally {
+        // Veritabanı bağlantısını havuza geri bırakır.
+        if (baglanti) {
+            baglanti.release();
+        }
+    }
+});
+
+
+
 app.listen(PORT, () => { // Sunucuyu belirtilen portta başlatır.
     console.log(`Sunucu http://localhost:${PORT} adresinde çalışıyor.`); // Terminale bilgi yazar.
 });
