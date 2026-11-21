@@ -705,6 +705,90 @@ app.put("/api/zimmetler/:id/tarih", async (req, res) => {
     }
 });
 
+// Zimmet düzenleme: aktif kayıtta demirbaş/personel/tarih, iade edilmişte yalnız tarih.
+app.put("/api/zimmetler/:id/duzenle", async (req, res) => {
+    const id = Number(req.params.id);
+    const { zimmet_tarihi, demirbas_id, personel_id } = req.body;
+    const gecerliTarih = typeof zimmet_tarihi === "string" && /^\d{4}-\d{2}-\d{2}$/.test(zimmet_tarihi)
+        && !Number.isNaN(Date.parse(zimmet_tarihi + "T00:00:00Z"))
+        && new Date(zimmet_tarihi + "T00:00:00Z").toISOString().slice(0, 10) === zimmet_tarihi;
+    if (!Number.isSafeInteger(id) || id <= 0 || !gecerliTarih) {
+        return res.status(400).json({ mesaj: "Geçerli zimmet ID'si ve tarih giriniz." });
+    }
+    let baglanti;
+    try {
+        baglanti = await db.getConnection();
+        await baglanti.beginTransaction(); // Bütün değişiklikler birlikte kaydedilir.
+        const [kayitlar] = await baglanti.query(
+            "SELECT id, demirbas_id, personel_id, durum, iade_tarihi FROM zimmetler WHERE id = ? FOR UPDATE", [id]);
+        if (!kayitlar.length) {
+            await baglanti.rollback();
+            return res.status(404).json({ mesaj: "Zimmet kaydı bulunamadı." });
+        }
+        const kayit = kayitlar[0];
+        const [tarihKontrol] = await baglanti.query(
+            "SELECT (iade_tarihi IS NOT NULL AND DATE(iade_tarihi) < ?) AS hatali FROM zimmetler WHERE id = ?",
+            [zimmet_tarihi, id]);
+        if (Number(tarihKontrol[0].hatali) === 1) {
+            await baglanti.rollback();
+            return res.status(409).json({ mesaj: "Zimmet tarihi iade tarihinden sonra olamaz." });
+        }
+        if (kayit.durum !== "Aktif") {
+            if (demirbas_id !== undefined || personel_id !== undefined) {
+                await baglanti.rollback();
+                return res.status(409).json({ mesaj: "İade edilmiş zimmette yalnızca tarih düzenlenebilir." });
+            }
+            await baglanti.query("UPDATE zimmetler SET zimmet_tarihi = ? WHERE id = ?", [zimmet_tarihi, id]);
+        } else {
+            const yeniDemirbas = Number(demirbas_id);
+            const yeniPersonel = Number(personel_id);
+            if (!Number.isSafeInteger(yeniDemirbas) || yeniDemirbas <= 0 ||
+                !Number.isSafeInteger(yeniPersonel) || yeniPersonel <= 0) {
+                await baglanti.rollback();
+                return res.status(400).json({ mesaj: "Geçerli demirbaş ve personel seçiniz." });
+            }
+            // Kilitleri ID sırasına göre alarak eşzamanlı düzenlemelerde çakışmayı azaltır.
+            const ids = [...new Set([kayit.demirbas_id, yeniDemirbas])].sort((a, b) => a - b);
+            const [urunler] = await baglanti.query(
+                `SELECT id, durum FROM demirbaslar WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY id FOR UPDATE`, ids);
+            const eski = urunler.find(u => u.id === kayit.demirbas_id);
+            const yeni = urunler.find(u => u.id === yeniDemirbas);
+            if (!eski || !yeni || (yeniDemirbas !== kayit.demirbas_id && yeni.durum !== "Müsait")) {
+                await baglanti.rollback();
+                return res.status(409).json({ mesaj: "Seçilen demirbaş müsait değil veya bulunamadı." });
+            }
+            const [personeller] = await baglanti.query("SELECT id, durum FROM personeller WHERE id = ?", [yeniPersonel]);
+            if (!personeller.length || (yeniPersonel !== kayit.personel_id && personeller[0].durum !== "Aktif")) {
+                await baglanti.rollback();
+                return res.status(409).json({ mesaj: "Seçilen personel aktif değil veya bulunamadı." });
+            }
+            if (yeniDemirbas !== kayit.demirbas_id) {
+                const [aktifler] = await baglanti.query(
+                    "SELECT id FROM zimmetler WHERE demirbas_id = ? AND durum = 'Aktif' LIMIT 1", [yeniDemirbas]);
+                if (aktifler.length) {
+                    await baglanti.rollback();
+                    return res.status(409).json({ mesaj: "Seçilen demirbaş zaten zimmetli." });
+                }
+            }
+            await baglanti.query(
+                "UPDATE zimmetler SET demirbas_id = ?, personel_id = ?, zimmet_tarihi = ? WHERE id = ?",
+                [yeniDemirbas, yeniPersonel, zimmet_tarihi, id]);
+            if (yeniDemirbas !== kayit.demirbas_id) {
+                await baglanti.query("UPDATE demirbaslar SET durum = 'Müsait' WHERE id = ?", [kayit.demirbas_id]);
+                await baglanti.query("UPDATE demirbaslar SET durum = 'Zimmetli' WHERE id = ?", [yeniDemirbas]);
+            }
+        }
+        await baglanti.commit();
+        res.json({ mesaj: "Zimmet bilgileri başarıyla güncellendi." });
+    } catch (hata) {
+        if (baglanti) await baglanti.rollback();
+        console.error("Zimmet düzenleme hatası:", hata);
+        res.status(500).json({ mesaj: "Zimmet düzenlenemedi." });
+    } finally {
+        if (baglanti) baglanti.release();
+    }
+});
+
 // ZİMMET İADE ETME API'Sİ
 app.put("/api/zimmetler/:id/iade", async (req, res) => {
     const id = req.params.id; // İade edilecek zimmet kaydının ID'sini alır.

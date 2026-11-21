@@ -1063,16 +1063,38 @@ let duzenlenecekZimmetId = null; // Düzenlenecek zimmet kaydını saklar.
 const zimmetTarihModal = document.getElementById("zimmet-tarih-modal");
 const zimmetTarihForm = document.getElementById("zimmet-tarih-form");
 
-function zimmetTarihiDuzenle(zimmet) {
-    duzenlenecekZimmetId = zimmet.id; // Seçilen kaydın ID'sini saklar.
-    document.getElementById("zimmet-tarih-bilgi").textContent =
-        `${zimmet.demirbas_adi} — ${zimmet.personel_adi}`; // Kaydı kullanıcıya gösterir.
-    document.getElementById("zimmet-yeni-tarih").value =
-        turkiyeTarihiISO(zimmet.zimmet_tarihi); // Mevcut tarihi forma getirir.
-    // İade edilmiş kayıtlarda iade tarihinden sonraki günleri seçtirmez.
-    document.getElementById("zimmet-yeni-tarih").max = zimmet.iade_tarihi
-        ? turkiyeTarihiISO(zimmet.iade_tarihi) : "";
-    zimmetTarihModal.hidden = false; // Düzenleme penceresini açar.
+async function zimmetTarihiDuzenle(zimmet) {
+    duzenlenecekZimmetId = zimmet.id; // Düzenlenen kaydın ID'si.
+    const aktif = zimmet.durum === "Aktif";
+    document.getElementById("zimmet-tarih-bilgi").textContent = `${zimmet.demirbas_adi} — ${zimmet.personel_adi}`;
+    document.getElementById("zimmet-duzenle-secimler").hidden = !aktif;
+    document.getElementById("zimmet-duzenle-uyari").hidden = aktif;
+    document.getElementById("zimmet-yeni-tarih").value = turkiyeTarihiISO(zimmet.zimmet_tarihi);
+    document.getElementById("zimmet-yeni-tarih").max = zimmet.iade_tarihi ? turkiyeTarihiISO(zimmet.iade_tarihi) : "";
+    if (aktif) {
+        try {
+            const [dCevap, pCevap] = await Promise.all([fetch("/api/demirbaslar"), fetch("/api/personeller")]);
+            if (!dCevap.ok || !pCevap.ok) throw new Error("Seçenekler yüklenemedi.");
+            const [demirbaslar, personeller] = await Promise.all([dCevap.json(), pCevap.json()]);
+            const dSec = document.getElementById("zimmet-duzenle-demirbas");
+            const pSec = document.getElementById("zimmet-duzenle-personel");
+            dSec.replaceChildren(); pSec.replaceChildren();
+            demirbaslar.filter(d => d.durum === "Müsait" || d.id === zimmet.demirbas_id).forEach(d => {
+                const o = new Option(`${d.ad} (${d.demirbas_kodu || "Kodsuz"})`, d.id);
+                dSec.add(o);
+            });
+            personeller.filter(p => p.durum === "Aktif" || p.id === zimmet.personel_id).forEach(p => {
+                pSec.add(new Option(p.ad_soyad + (p.durum !== "Aktif" ? " (Pasif)" : ""), p.id));
+            });
+            dSec.value = String(zimmet.demirbas_id);
+            pSec.value = String(zimmet.personel_id);
+        } catch (hata) {
+            bildirimGoster(hata.message, "hata");
+            duzenlenecekZimmetId = null;
+            return;
+        }
+    }
+    zimmetTarihModal.hidden = false; // Düzenleme penceresini gösterir.
 }
 
 // Vazgeç butonuna basılırsa hiçbir değişiklik kaydedilmez.
@@ -1089,10 +1111,14 @@ zimmetTarihForm.addEventListener("submit", async (olay) => {
     const zimmet_tarihi = document.getElementById("zimmet-yeni-tarih").value;
     kaydetButonu.disabled = true; // Aynı anda iki kayıt isteğini engeller.
     try {
-        const cevap = await fetch(`/api/zimmetler/${duzenlenecekZimmetId}/tarih`, {
+        const cevap = await fetch(`/api/zimmetler/${duzenlenecekZimmetId}/duzenle`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ zimmet_tarihi })
+            body: JSON.stringify({
+                zimmet_tarihi,
+                demirbas_id: document.getElementById("zimmet-duzenle-secimler").hidden ? undefined : Number(document.getElementById("zimmet-duzenle-demirbas").value),
+                personel_id: document.getElementById("zimmet-duzenle-secimler").hidden ? undefined : Number(document.getElementById("zimmet-duzenle-personel").value)
+            })
         });
         const sonuc = await cevap.json();
         if (!cevap.ok) throw new Error(sonuc.mesaj || "Zimmet tarihi güncellenemedi.");
@@ -1100,7 +1126,8 @@ zimmetTarihForm.addEventListener("submit", async (olay) => {
         zimmetTarihModal.hidden = true;
         duzenlenecekZimmetId = null;
         bildirimGoster(sonuc.mesaj, "basarili"); // Başarı bildirimi gösterir.
-        await zimmetleriListele(); // Güncel tarihi tabloda gösterir.
+        await zimmetleriListele(); // Güncel zimmeti tabloda gösterir.
+        await demirbaslariGetir(); // Demirbaş durumlarını ve Genel Bakış sayılarını yeniler.
     } catch (hata) {
         bildirimGoster(hata.message, "hata"); // Hata mesajını gösterir.
     } finally {

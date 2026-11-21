@@ -467,9 +467,17 @@
 <!-- ZİMMET TARİHİ DÜZENLEME PENCERESİ -->
 <div id="zimmet-tarih-modal" class="modal-overlay" hidden>
     <div class="modal-kutu" role="dialog" aria-modal="true" aria-labelledby="zimmet-tarih-baslik">
-        <h3 id="zimmet-tarih-baslik">Zimmet Tarihini Düzenle</h3>
+        <h3 id="zimmet-tarih-baslik">Zimmet Düzenle</h3>
         <p id="zimmet-tarih-bilgi"></p> <!-- Düzenlenecek demirbaş ve personel bilgisi. -->
         <form id="zimmet-tarih-form">
+            <!-- Aktif zimmetlerde personel ve demirbaş düzeltilebilir. -->
+            <div id="zimmet-duzenle-secimler">
+                <label for="zimmet-duzenle-demirbas">Demirbaş</label>
+                <select id="zimmet-duzenle-demirbas" required></select>
+                <label for="zimmet-duzenle-personel">Personel</label>
+                <select id="zimmet-duzenle-personel" required></select>
+            </div>
+            <p id="zimmet-duzenle-uyari" hidden>İade edilmiş kayıtlarda yalnızca zimmet tarihi değiştirilebilir.</p>
             <label for="zimmet-yeni-tarih">Zimmet Tarihi</label>
             <input type="date" id="zimmet-yeni-tarih" required>
             <div class="modal-butonlar">
