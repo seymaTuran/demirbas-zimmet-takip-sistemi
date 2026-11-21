@@ -209,89 +209,59 @@ document.getElementById("bildirim-kapat").addEventListener("click", () => {
 });
 
 
-let duzenlenecekDemirbasId = null; // Düzenlenecek demirbaşın ID'sini tutar.
+let duzenlenecekDemirbasId = null; // Düzenlenecek ürün grubundan seçilen fiziksel ürünün ID'si.
 
-// Düzenle butonuna basıldığında çalışır.
-async function demirbasDuzenle(id) {
+async function demirbasDuzenle(id) { // Düzenle penceresini ürün grubunun stok bilgileriyle açar.
     try {
-        // Seçilen demirbaşın bilgilerini sunucudan alır.
-        const cevap = await fetch(`/api/demirbaslar/${id}`);
+        const cevap = await fetch(`/api/demirbaslar/${id}/grup`); // Ürün grubunun bilgilerini ister.
+        const grup = await cevap.json(); // Gelen yanıtı okur.
+        if (!cevap.ok) throw new Error(grup.mesaj || "Ürün bilgileri alınamadı.");
 
-        // Sunucudan gelen JSON verisini okur.
-        const demirbas = await cevap.json();
-
-        // Sunucu hata döndürürse işlemi durdurur.
-        if (!cevap.ok) {
-            throw new Error(demirbas.mesaj || "Demirbaş bilgileri alınamadı.");
-        }
-
-        // Düzenlenecek demirbaşın ID'sini saklar.
-        duzenlenecekDemirbasId = id;
-
-        // Mevcut demirbaş adını forma yerleştirir.
-        document.getElementById("duzenle-ad").value = demirbas.ad;
-
-        // Mevcut durumunu seçim kutusuna yerleştirir.
-        // Demirbaş durumu bu formdan değiştirilemez.
-
-        // Düzenleme penceresini açar.
-        document.getElementById("duzenle-modal").hidden = false;
-
+        duzenlenecekDemirbasId = id; // Seçilen ID'yi saklar.
+        document.getElementById("duzenle-ad").value = grup.ad; // Ortak ürün adını gösterir.
+        document.getElementById("duzenle-mevcut-adet").value = grup.toplam; // Mevcut toplamı gösterir.
+        const yeniAdet = document.getElementById("duzenle-yeni-adet");
+        yeniAdet.value = grup.toplam; // Başlangıçta mevcut toplamı yazar.
+        yeniAdet.min = grup.toplam; // Bu pencereden stok azaltılmasını engeller.
+        yeniAdet.max = grup.toplam + 100; // Bir işlemde en fazla 100 yeni ürün ekler.
+        document.getElementById("duzenle-stok-bilgi").textContent =
+            `Kod ön eki: ${grup.kod_on_ek || "Yok"}. Stok artırılırsa yeni ürünler Müsait olarak eklenir. Stok azaltma bu pencerede yapılamaz.`;
+        document.getElementById("duzenle-modal").hidden = false; // Pencereyi açar.
     } catch (hata) {
-        // Hata mesajını sayfanın içinde gösterir.
-        bildirimGoster(hata.message, "hata");
+        bildirimGoster(hata.message, "hata"); // Hata bildirimi gösterir.
     }
 }
 
-// Vazgeç butonuna basıldığında pencereyi kapatır.
 document.getElementById("duzenle-iptal").addEventListener("click", () => {
-    document.getElementById("duzenle-modal").hidden = true;
-    duzenlenecekDemirbasId = null;
+    document.getElementById("duzenle-modal").hidden = true; // Pencereyi kapatır.
+    duzenlenecekDemirbasId = null; // Seçili kaydı temizler.
 });
 
 document.getElementById("duzenle-form").addEventListener("submit", async (event) => {
-    event.preventDefault(); // Formun sayfayı yenilemesini engeller.
+    event.preventDefault(); // Sayfanın yenilenmesini önler.
+    if (duzenlenecekDemirbasId === null) return; // Seçim yoksa işlem yapmaz.
 
-    // Düzenlenecek demirbaşın ID'sini kontrol eder.
-    if (duzenlenecekDemirbasId === null) return;
-
-    // Kullanıcının girdiği yeni bilgileri alır.
-    const ad = document.getElementById("duzenle-ad").value.trim();
-    // Durum alanı kaldırıldı; yalnızca ürün adı gönderilir.
-
+    const ad = document.getElementById("duzenle-ad").value.trim(); // Yeni ürün adını alır.
+    const toplam_adet = Number(document.getElementById("duzenle-yeni-adet").value); // Yeni toplamı alır.
+    const kaydetButonu = document.getElementById("duzenle-kaydet");
+    kaydetButonu.disabled = true; // Çift tıklamayla tekrar kayıt yapılmasını engeller.
     try {
-        // Güncellenen bilgileri sunucuya gönderir.
-        const cevap = await fetch(`/api/demirbaslar/${duzenlenecekDemirbasId}`, {
-            method: "PUT", // Mevcut kaydı güncellemek için kullanılır.
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ ad }) // Durum değişikliğine izin verilmez.
+        const cevap = await fetch(`/api/demirbaslar/${duzenlenecekDemirbasId}/grup`, {
+            method: "PUT", // Ürün grubunun adını ve stok sayısını günceller.
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ad, toplam_adet }) // Sunucuya yalnızca gerekli alanları gönderir.
         });
+        const sonuc = await cevap.json(); // Sunucunun yanıtını okur.
+        if (!cevap.ok) throw new Error(sonuc.mesaj || "Demirbaş güncellenemedi.");
 
-        // Sunucudan gelen cevabı okur.
-        const sonuc = await cevap.json();
-
-        // Güncelleme başarısızsa hata oluşturur.
-        if (!cevap.ok) {
-            throw new Error(sonuc.mesaj || "Demirbaş güncellenemedi.");
-        }
-
-        // Düzenleme penceresini kapatır.
-        document.getElementById("duzenle-modal").hidden = true;
-
-        // Düzenlenen demirbaşın ID'sini temizler.
-        duzenlenecekDemirbasId = null;
-
-        // Tabloyu ve sayaçları günceller.
-        await demirbaslariGetir();
-
-        // Sayfanın içinde başarı bildirimi gösterir.
-        bildirimGoster("Demirbaş başarıyla güncellendi!", "basarili");
-
+        document.getElementById("duzenle-modal").hidden = true; // Pencereyi kapatır.
+        duzenlenecekDemirbasId = null; // Seçili ID'yi temizler.
+        await demirbaslariGetir(); // Detay tablosunu ve Genel Bakış özetini yeniler.
+        bildirimGoster(sonuc.mesaj, "basarili"); // Başarı bildirimi gösterir.
     } catch (hata) {
-        // Hata mesajını sayfanın içinde gösterir.
-        bildirimGoster(hata.message, "hata");
+        bildirimGoster(hata.message, "hata"); // Hata bildirimi gösterir.
+    } finally {
+        kaydetButonu.disabled = false; // Kaydet butonunu yeniden açar.
     }
 });
 

@@ -322,6 +322,14 @@
                 required
             >
 
+            <!-- Aynı ürün adına sahip fiziksel ürünlerin toplamını gösterir. -->
+            <label for="duzenle-mevcut-adet">Mevcut Toplam Adet</label>
+            <input type="number" id="duzenle-mevcut-adet" readonly>
+
+            <!-- Toplam adedi yükseltince yeni kodlu demirbaşlar eklenir. -->
+            <label for="duzenle-yeni-adet">Yeni Toplam Adet</label>
+            <input type="number" id="duzenle-yeni-adet" min="1" step="1" required>
+            <p id="duzenle-stok-bilgi">Stok azaltma bu pencereden yapılamaz. Yeni ürünler Müsait eklenir.</p>
             <p>Durum yalnızca zimmet verme ve iade işlemleriyle otomatik güncellenir.</p>
 
             <div class="modal-butonlar">

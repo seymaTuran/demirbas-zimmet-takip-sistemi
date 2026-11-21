@@ -108,6 +108,92 @@ app.get("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş g
 
 
 
+// Ürün grubu, aynı ada sahip fiziksel demirbaşlardan oluşur.
+app.get("/api/demirbaslar/:id/grup", async (req, res) => {
+    const id = Number(req.params.id); // Seçilen fiziksel ürünün ID'si.
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ mesaj: "Geçersiz ID." });
+    try {
+        const [secili] = await db.query("SELECT ad, demirbas_kodu FROM demirbaslar WHERE id = ?", [id]);
+        if (!secili.length) return res.status(404).json({ mesaj: "Demirbaş bulunamadı." });
+        const [grup] = await db.query("SELECT COUNT(*) AS toplam FROM demirbaslar WHERE ad = ?", [secili[0].ad]);
+        const kod = secili[0].demirbas_kodu || "";
+        const eslesme = /^([A-Z0-9]{1,10})-\d+$/.exec(kod); // Kod ön ekini bulur.
+        res.json({ ad: secili[0].ad, toplam: grup[0].toplam, kod_on_ek: eslesme ? eslesme[1] : null });
+    } catch (hata) {
+        console.error("Ürün grubu okuma hatası:", hata);
+        res.status(500).json({ mesaj: "Ürün bilgileri alınamadı." });
+    }
+});
+
+// Bir ürün grubunun adını değiştirir ve istenirse yeni fiziksel adetler ekler.
+app.put("/api/demirbaslar/:id/grup", async (req, res) => {
+    const id = Number(req.params.id); // Düzenlenecek grubun örnek ID'si.
+    const { ad, toplam_adet } = req.body; // Yeni ortak ad ve hedef toplam adet.
+    const hedef = Number(toplam_adet);
+    if (!Number.isInteger(id) || id <= 0 || typeof ad !== "string" || !ad.trim() || ad.trim().length > 100 || !Number.isInteger(hedef) || hedef < 1) {
+        return res.status(400).json({ mesaj: "Geçerli ürün adı ve toplam adet giriniz." });
+    }
+
+    let baglanti; let kilitAlindi = false; let kilitAdi;
+    try {
+        baglanti = await db.getConnection(); // Aynı bağlantıda işlem yapar.
+        // Stok artırma ve ürün grubu düzenlemelerini seri hale getirir.
+        kilitAdi = "demirbas_grup_duzenleme";
+        const [kilit] = await baglanti.query("SELECT GET_LOCK(?, 10) AS alindi", [kilitAdi]);
+        if (kilit[0].alindi !== 1) return res.status(503).json({ mesaj: "Düzenleme yoğun. Tekrar deneyiniz." });
+        kilitAlindi = true;
+        await baglanti.beginTransaction(); // İsim ve stok güncellemeleri birlikte kaydedilir.
+
+        const [secili] = await baglanti.query("SELECT ad, demirbas_kodu FROM demirbaslar WHERE id = ? FOR UPDATE", [id]);
+        if (!secili.length) { await baglanti.rollback(); return res.status(404).json({ mesaj: "Demirbaş bulunamadı." }); }
+        const eskiAd = secili[0].ad;
+        const [grup] = await baglanti.query("SELECT id, demirbas_kodu FROM demirbaslar WHERE ad = ? FOR UPDATE", [eskiAd]);
+        const eklenecek = hedef - grup.length; // Yeni eklenecek fiziksel ürün sayısı.
+        if (eklenecek < 0) { await baglanti.rollback(); return res.status(400).json({ mesaj: "Bu pencereden stok azaltılamaz. Mevcut toplamdan küçük değer girmeyiniz." }); }
+        if (eklenecek > 100) { await baglanti.rollback(); return res.status(400).json({ mesaj: "Tek işlemde en fazla 100 yeni demirbaş ekleyebilirsiniz." }); }
+
+        let onEk = null;
+        if (eklenecek > 0) {
+            const eslesme = /^([A-Z0-9]{1,10})-\d+$/.exec(secili[0].demirbas_kodu || "");
+            if (!eslesme) { await baglanti.rollback(); return res.status(400).json({ mesaj: "Bu ürünün geçerli bir kod ön eki yok. Stok artırmak için Yeni Demirbaş Ekle bölümünü kullanınız." }); }
+            onEk = eslesme[1];
+            // Aynı isimli ürünlerde farklı kod ön ekleri varsa yanlış kod üretilmesini önler.
+            const uyumsuz = grup.some(k => k.demirbas_kodu && !k.demirbas_kodu.startsWith(`${onEk}-`));
+            if (uyumsuz) { await baglanti.rollback(); return res.status(409).json({ mesaj: "Bu ürün adında farklı kod ön ekleri var. Stok artırmak için Yeni Demirbaş Ekle bölümünü kullanınız." }); }
+        }
+
+        await baglanti.query("UPDATE demirbaslar SET ad = ? WHERE ad = ?", [ad.trim(), eskiAd]); // Gruptaki tüm ürünleri yeniden adlandırır.
+        const kodlar = [];
+        if (eklenecek > 0) {
+            const [mevcutlar] = await baglanti.query("SELECT demirbas_kodu FROM demirbaslar WHERE demirbas_kodu LIKE ?", [`${onEk}-%`]);
+            const kullanilanlar = new Set(); // Kullanılmış kod numaralarını toplar.
+            for (const kayit of mevcutlar) {
+                const eslesme = new RegExp(`^${onEk}-(\\d+)$`).exec(kayit.demirbas_kodu || "");
+                if (eslesme) kullanilanlar.add(Number(eslesme[1]));
+            }
+            let sira = 1;
+            for (let i = 0; i < eklenecek; i++) {
+                while (kullanilanlar.has(sira)) sira++; // Çakışmayan sıra numarasını bulur.
+                const kod = `${onEk}-${String(sira).padStart(3, "0")}`;
+                await baglanti.query("INSERT INTO demirbaslar (ad, durum, demirbas_kodu) VALUES (?, 'Müsait', ?)", [ad.trim(), kod]);
+                kodlar.push(kod);
+                kullanilanlar.add(sira++);
+            }
+        }
+        await baglanti.commit(); // Bütün değişiklikleri kaydeder.
+        res.json({ mesaj: `Ürün bilgileri güncellendi. ${eklenecek} yeni demirbaş eklendi.`, kodlar });
+    } catch (hata) {
+        if (baglanti) await baglanti.rollback(); // Hata durumunda bütün değişiklikleri geri alır.
+        console.error("Ürün grubu düzenleme hatası:", hata);
+        res.status(hata.code === "ER_DUP_ENTRY" ? 409 : 500).json({ mesaj: "Ürün grubu güncellenemedi. Kod çakışması veya veritabanı hatası oluştu." });
+    } finally {
+        if (baglanti) {
+            if (kilitAlindi) await baglanti.query("SELECT RELEASE_LOCK(?)", [kilitAdi]);
+            baglanti.release(); // Veritabanı bağlantısını serbest bırakır.
+        }
+    }
+});
+
 app.put("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş günceller.
     try {
         const id = Number(req.params.id); // URL'den ID'yi alır.
