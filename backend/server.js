@@ -1,6 +1,8 @@
 
 const express = require("express"); // Express kütüphanesini projeye dahil eder.
 
+const { tokenDogrula, rolKontrol } = require("./authMiddleware"); // JWT ve rol kontrolünü alır.
+
 const path = require("path"); // Dosya ve klasör yollarını oluşturmak için kullanılır.
 
 const app = express(); // Express uygulamasını oluşturur.
@@ -26,7 +28,7 @@ const demirbaslar = [ // Demirbaşları tutacağımız dizi.
 ];
 
 
-app.post("/api/demirbaslar", async (req, res) => { // Aynı modelden birden fazla fiziksel demirbaş ekler.
+app.post("/api/demirbaslar", tokenDogrula, rolKontrol("yonetici"), async (req, res) => { // Aynı modelden birden fazla fiziksel demirbaş ekler.
     const { ad, kod_on_ek, adet } = req.body; // Form bilgilerini alır.
     const onEk = typeof kod_on_ek === "string" ? kod_on_ek.trim().toUpperCase() : "";
     const sayi = Number(adet);
@@ -85,7 +87,7 @@ app.post("/api/demirbaslar", async (req, res) => { // Aynı modelden birden fazl
 });
 
 
-app.get("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş getirir.
+app.get("/api/demirbaslar/:id", tokenDogrula, async (req, res) => { // ID'ye göre demirbaş getirir.
     try {
         const id = Number(req.params.id); // URL'deki ID'yi sayıya dönüştürür.
 
@@ -113,7 +115,7 @@ app.get("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş g
 
 
 // Ürün grubu, aynı ada sahip fiziksel demirbaşlardan oluşur.
-app.get("/api/demirbaslar/:id/grup", async (req, res) => {
+app.get("/api/demirbaslar/:id/grup", tokenDogrula, async (req, res) => {
     const id = Number(req.params.id); // Seçilen fiziksel ürünün ID'si.
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ mesaj: "Geçersiz ID." });
     try {
@@ -130,7 +132,7 @@ app.get("/api/demirbaslar/:id/grup", async (req, res) => {
 });
 
 // Bir ürün grubunun adını değiştirir ve istenirse yeni fiziksel adetler ekler.
-app.put("/api/demirbaslar/:id/grup", async (req, res) => {
+app.put("/api/demirbaslar/:id/grup", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
     const id = Number(req.params.id); // Düzenlenecek grubun örnek ID'si.
     const { ad, toplam_adet } = req.body; // Yeni ortak ad ve hedef toplam adet.
     const hedef = Number(toplam_adet);
@@ -198,7 +200,7 @@ app.put("/api/demirbaslar/:id/grup", async (req, res) => {
     }
 });
 
-app.put("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş günceller.
+app.put("/api/demirbaslar/:id", tokenDogrula, rolKontrol("yonetici"), async (req, res) => { // ID'ye göre demirbaş günceller.
     try {
         const id = Number(req.params.id); // URL'den ID'yi alır.
         const { ad } = req.body; // Yalnızca ürün adını günceller; durum zimmet işlemleriyle belirlenir.
@@ -234,7 +236,7 @@ app.put("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş g
 
 
  
-app.delete("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş siler.
+app.delete("/api/demirbaslar/:id", tokenDogrula, rolKontrol("yonetici"), async (req, res) => { // ID'ye göre demirbaş siler.
     try {
         const id = Number(req.params.id); // URL'deki ID'yi sayıya dönüştürür.
 
@@ -266,7 +268,7 @@ app.delete("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirba�
 });
 
 
-app.get("/api/demirbaslar", async (req, res) => { // Tüm demirbaşları MySQL'den getirir.
+app.get("/api/demirbaslar", tokenDogrula, async (req, res) => { // Tüm demirbaşları MySQL'den getirir.
     try {
         const [sonuc] = await db.query("SELECT * FROM demirbaslar"); // Veritabanındaki tüm demirbaşları sorgular.
 
@@ -281,7 +283,7 @@ app.get("/api/demirbaslar", async (req, res) => { // Tüm demirbaşları MySQL'd
 
 /* PERSONELLERİ LİSTELEME API'Sİ */
 
-app.get("/api/personeller", async (req, res) => {
+app.get("/api/personeller", tokenDogrula, async (req, res) => {
     try {
         // MySQL veritabanından bütün personelleri getirir.
         const [personeller] = await db.query(
@@ -307,7 +309,7 @@ app.get("/api/personeller", async (req, res) => {
 
 /* YENİ PERSONEL EKLEME API'Sİ */
 
-app.post("/api/personeller", async (req, res) => {
+app.post("/api/personeller", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
     try {
         // Kullanıcının gönderdiği bilgileri alır.
         const { ad_soyad, departman, email } = req.body;
@@ -351,7 +353,7 @@ app.post("/api/personeller", async (req, res) => {
 
 /* PERSONEL SİLME API'Sİ */
 
-app.delete("/api/personeller/:id", async (req, res) => {
+app.delete("/api/personeller/:id", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
     const id = req.params.id; // İşlem yapılacak personelin ID'sini alır.
 
     if (!/^[1-9]\d*$/.test(id)) { // Geçerli bir pozitif tam sayı olup olmadığını kontrol eder.
@@ -405,7 +407,7 @@ app.delete("/api/personeller/:id", async (req, res) => {
 
 
 /* PASİF PERSONELİ YENİDEN AKTİFLEŞTİRME API'Sİ */
-app.put("/api/personeller/:id/aktif", async (req, res) => {
+app.put("/api/personeller/:id/aktif", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
     const id = req.params.id; // Aktifleştirilecek personelin ID'sini alır.
 
     if (!/^[1-9]\d*$/.test(id)) { // ID'nin geçerli olup olmadığını kontrol eder.
@@ -435,7 +437,7 @@ app.put("/api/personeller/:id/aktif", async (req, res) => {
 
 /* PERSONEL GÜNCELLEME API'Sİ */
 
-app.put("/api/personeller/:id", async (req, res) => {
+app.put("/api/personeller/:id", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
     try {
         // Güncellenecek personelin ID'sini alır.
         const id = req.params.id;
@@ -494,7 +496,7 @@ app.put("/api/personeller/:id", async (req, res) => {
 
 
 // ZİMMET KAYITLARINI LİSTELEME API'Sİ
-app.get("/api/zimmetler", async (req, res) => {
+app.get("/api/zimmetler", tokenDogrula, async (req, res) => {
     try {
         // Zimmetleri demirbaş ve personel bilgileriyle getirir.
         const [zimmetler] = await db.query(`
@@ -529,7 +531,7 @@ app.get("/api/zimmetler", async (req, res) => {
 
 
 // YENİ ZİMMET VERME API'Sİ
-app.post("/api/zimmetler", async (req, res) => {
+app.post("/api/zimmetler", tokenDogrula, async (req, res) => {
 
     // Formdan gönderilen bilgileri alır.
     const { demirbas_id, personel_id, zimmet_tarihi } = req.body;
@@ -655,7 +657,7 @@ mesaj: "Personel bulunamadı veya pasif durumda. Yalnızca aktif personele zimme
 
 
 // ZİMMET TARİHİNİ DÜZENLEME API'Sİ
-app.put("/api/zimmetler/:id/tarih", async (req, res) => {
+app.put("/api/zimmetler/:id/tarih", tokenDogrula, async (req, res) => {
     const id = req.params.id; // Düzenlenecek zimmetin ID'sini alır.
     const { zimmet_tarihi } = req.body; // Kullanıcının seçtiği yeni tarihi alır.
 
@@ -710,7 +712,7 @@ app.put("/api/zimmetler/:id/tarih", async (req, res) => {
 });
 
 // Zimmet düzenleme: aktif kayıtta demirbaş/personel/tarih, iade edilmişte yalnız tarih.
-app.put("/api/zimmetler/:id/duzenle", async (req, res) => {
+app.put("/api/zimmetler/:id/duzenle", tokenDogrula, async (req, res) => {
     const id = Number(req.params.id);
     const { zimmet_tarihi, demirbas_id, personel_id } = req.body;
     const gecerliTarih = typeof zimmet_tarihi === "string" && /^\d{4}-\d{2}-\d{2}$/.test(zimmet_tarihi)
@@ -794,7 +796,7 @@ app.put("/api/zimmetler/:id/duzenle", async (req, res) => {
 });
 
 // ZİMMET İADE ETME API'Sİ
-app.put("/api/zimmetler/:id/iade", async (req, res) => {
+app.put("/api/zimmetler/:id/iade", tokenDogrula, async (req, res) => {
     const id = req.params.id; // İade edilecek zimmet kaydının ID'sini alır.
 
     if (!/^[1-9]\d*$/.test(id)) { // ID'nin geçerli olduğunu kontrol eder.
