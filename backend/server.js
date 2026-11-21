@@ -8,12 +8,16 @@ const app = express(); // Express uygulamasını oluşturur.
 
 const db = require("./db"); // db.js dosyasındaki MySQL bağlantısını kullanmamızı sağlar.
 
+const authRoutes = require("./auth"); // Kullanıcı kayıt ve giriş API'lerini alır.
+
 
 const PORT = 3000; // Sunucunun çalışacağı port numarası.
 
 app.use(express.static(path.join(__dirname, "../frontend"))); // Frontend dosyalarını Express üzerinden sunar.
 
 app.use(express.json()); // İstekle gönderilen JSON verilerini okumamızı sağlar.
+
+app.use("/api/auth", authRoutes); // Kullanıcı API'lerini /api/auth adresine bağlar.
 
 const demirbaslar = [ // Demirbaşları tutacağımız dizi.
     { id: 1, ad: "Laptop", durum: "Müsait" }, // Birinci demirbaş.
