@@ -1,5 +1,7 @@
+
 const express = require("express"); // Express'i projeye dahil eder.
-const bcrypt = require("bcrypt"); // Şifreleri güvenli şekilde hash'lemek için kullanılır.
+const bcrypt = require("bcrypt"); // Şifreleri güvenli şekilde hash'lemek ve doğrulamak için kullanılır.
+const jwt = require("jsonwebtoken"); // Giriş yapan kullanıcı için JWT token oluşturur.
 const db = require("./db"); // MySQL bağlantısını kullanır.
 
 const router = express.Router(); // Kullanıcı işlemleri için ayrı API yönlendiricisi oluşturur.
@@ -7,7 +9,7 @@ const router = express.Router(); // Kullanıcı işlemleri için ayrı API yönl
 // POST /api/auth/kayit
 router.post("/kayit", async (req, res) => {
     try {
-        const { kullanici_adi, sifre } = req.body; // Formdan gönderilen bilgileri alır.
+        const { kullanici_adi, sifre } = req.body || {}; // Formdan gönderilen bilgileri alır.
 
         // Kullanıcı adının geçerli olup olmadığını kontrol eder.
         if (
@@ -54,8 +56,93 @@ router.post("/kayit", async (req, res) => {
         }
 
         console.error("Kullanıcı kayıt hatası:", hata);
+
         return res.status(500).json({
             mesaj: "Kullanıcı kaydedilemedi."
+        });
+    }
+});
+
+// POST /api/auth/giris
+router.post("/giris", async (req, res) => {
+    try {
+        const { kullanici_adi, sifre } = req.body || {}; // Kullanıcının giriş bilgilerini alır.
+
+        // Kullanıcı adı veya şifre boşsa hata döndürür.
+        if (
+            typeof kullanici_adi !== "string" ||
+            kullanici_adi.trim() === "" ||
+            typeof sifre !== "string" ||
+            sifre === ""
+        ) {
+            return res.status(400).json({
+                mesaj: "Kullanıcı adı ve şifre zorunludur."
+            });
+        }
+
+        // Kullanıcıyı veritabanında arar.
+        const [kullanicilar] = await db.query(
+            "SELECT id, kullanici_adi, sifre_hash, rol FROM kullanicilar WHERE kullanici_adi = ?",
+            [kullanici_adi]
+        );
+
+        // Kullanıcı bulunamazsa girişe izin vermez.
+        if (kullanicilar.length === 0) {
+            return res.status(401).json({
+                mesaj: "Kullanıcı adı veya şifre hatalı."
+            });
+        }
+
+        const kullanici = kullanicilar[0]; // Veritabanında bulunan kullanıcıyı alır.
+
+        // Girilen şifreyi kayıtlı hash ile karşılaştırır.
+        const sifreDogru = await bcrypt.compare(
+            sifre,
+            kullanici.sifre_hash
+        );
+
+        // Şifre yanlışsa girişe izin vermez.
+        if (!sifreDogru) {
+            return res.status(401).json({
+                mesaj: "Kullanıcı adı veya şifre hatalı."
+            });
+        }
+
+        // JWT gizli anahtarı tanımlanmamışsa hata döndürür.
+        if (!process.env.JWT_SECRET) {
+            console.error("JWT_SECRET tanımlanmamış.");
+
+            return res.status(500).json({
+                mesaj: "Sunucu yapılandırma hatası."
+            });
+        }
+
+        // Kullanıcı için 1 saat geçerli JWT token oluşturur.
+        const token = jwt.sign(
+            {
+                id: kullanici.id,
+                rol: kullanici.rol
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "1h" }
+        );
+
+        // Başarılı giriş yanıtını gönderir.
+        return res.status(200).json({
+            mesaj: "Giriş başarılı.",
+            token: token,
+            kullanici: {
+                id: kullanici.id,
+                kullanici_adi: kullanici.kullanici_adi,
+                rol: kullanici.rol
+            }
+        });
+
+    } catch (hata) {
+        console.error("Kullanıcı giriş hatası:", hata);
+
+        return res.status(500).json({
+            mesaj: "Giriş işlemi gerçekleştirilemedi."
         });
     }
 });
