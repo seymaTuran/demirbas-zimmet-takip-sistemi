@@ -22,33 +22,63 @@ const demirbaslar = [ // Demirbaşları tutacağımız dizi.
 ];
 
 
-app.post("/api/demirbaslar", async (req, res) => { // Yeni demirbaş ekleme isteğini karşılar.
-    const { ad, durum } = req.body; // Gönderilen demirbaş bilgilerini alır.
-
-    if (!ad || !durum) { // Eksik bilgi olup olmadığını kontrol eder.
-        return res.status(400).json({ mesaj: "Ad ve durum zorunludur." });
+app.post("/api/demirbaslar", async (req, res) => { // Aynı modelden birden fazla fiziksel demirbaş ekler.
+    const { ad, kod_on_ek, adet } = req.body; // Form bilgilerini alır.
+    const onEk = typeof kod_on_ek === "string" ? kod_on_ek.trim().toUpperCase() : "";
+    const sayi = Number(adet);
+    if (typeof ad !== "string" || !ad.trim() || ad.trim().length > 100 ||
+        !/^[A-Z0-9]{1,10}$/.test(onEk) || !Number.isInteger(sayi) || sayi < 1 || sayi > 100) {
+        return res.status(400).json({ mesaj: "Geçerli ad, kod ön eki ve 1-100 arasında adet giriniz." });
     }
 
+    let baglanti;
+    let kilitAlindi = false;
+    const kilitAdi = `demirbas_kod_${onEk}`; // Aynı ön ekin eş zamanlı kullanılmasını önler.
     try {
-        const [sonuc] = await db.query(
-            "INSERT INTO demirbaslar (ad, durum) VALUES (?, ?)", // MySQL'e yeni kayıt ekler.
-            [ad, durum] // Soru işaretlerinin yerine güvenli şekilde değerleri yerleştirir.
-        );
+        baglanti = await db.getConnection(); // Tek bir MySQL bağlantısı kullanır.
+        const [kilit] = await baglanti.query("SELECT GET_LOCK(?, 10) AS alindi", [kilitAdi]);
+        if (kilit[0].alindi !== 1) {
+            return res.status(503).json({ mesaj: "Kodlar hazırlanıyor. Lütfen tekrar deneyiniz." });
+        }
+        kilitAlindi = true;
+        await baglanti.beginTransaction(); // Bütün ürünler ya birlikte eklenir ya da hiç eklenmez.
 
-        res.status(201).json({ // Başarılı ekleme sonucunu gönderir.
-            mesaj: "Demirbaş başarıyla eklendi.",
-            demirbas: {
-                id: sonuc.insertId, // MySQL'in oluşturduğu yeni ID.
-                ad: ad,
-                durum: durum
-            }
-        });
+        const [mevcutlar] = await baglanti.query(
+            "SELECT demirbas_kodu FROM demirbaslar WHERE demirbas_kodu LIKE ?",
+            [`${onEk}-%`]
+        );
+        const kullanilanlar = new Set();
+        for (const kayit of mevcutlar) {
+            const eslesme = new RegExp(`^${onEk}-(\\d+)$`).exec(kayit.demirbas_kodu || "");
+            if (eslesme) kullanilanlar.add(Number(eslesme[1]));
+        }
+        let sira = 1;
+        const kodlar = [];
+        for (let i = 0; i < sayi; i++) {
+            while (kullanilanlar.has(sira)) sira++;
+            const kod = `${onEk}-${String(sira).padStart(3, "0")}`;
+            await baglanti.query(
+                "INSERT INTO demirbaslar (ad, durum, demirbas_kodu) VALUES (?, 'Müsait', ?)",
+                [ad.trim(), kod]
+            );
+            kodlar.push(kod);
+            kullanilanlar.add(sira++);
+        }
+        await baglanti.commit();
+        res.status(201).json({ mesaj: `${sayi} demirbaş başarıyla eklendi.`, kodlar });
     } catch (hata) {
-        console.error("Veritabanı hatası:", hata.message); // Hatayı terminalde gösterir.
-        res.status(500).json({ mesaj: "Demirbaş eklenemedi." });
+        if (baglanti) await baglanti.rollback();
+        console.error("Çoklu demirbaş ekleme hatası:", hata);
+        res.status(hata.code === "ER_DUP_ENTRY" ? 409 : 500).json({
+            mesaj: hata.code === "ER_DUP_ENTRY" ? "Demirbaş kodu çakıştı, tekrar deneyiniz." : "Demirbaşlar eklenemedi."
+        });
+    } finally {
+        if (baglanti) {
+            if (kilitAlindi) await baglanti.query("SELECT RELEASE_LOCK(?)", [kilitAdi]);
+            baglanti.release();
+        }
     }
 });
-
 
 
 app.get("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş getirir.
@@ -377,7 +407,7 @@ app.get("/api/zimmetler", async (req, res) => {
                 z.id,
                 z.demirbas_id,
                 z.personel_id,
-                d.ad AS demirbas_adi,
+                CONCAT(d.ad, " (", COALESCE(d.demirbas_kodu, "Kodsuz"), ")") AS demirbas_adi,
                 p.ad_soyad AS personel_adi,
                 z.zimmet_tarihi,
                 z.iade_tarihi,

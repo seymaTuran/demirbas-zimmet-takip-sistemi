@@ -79,11 +79,13 @@
             required
         > <!-- Demirbaşın adını alır. -->
 
-        <label for="demirbas-durumu">Durum</label>
-        <select id="demirbas-durumu" required>
-            <option value="Müsait">Müsait</option>
-            <option value="Zimmetli">Zimmetli</option>
-        </select> <!-- Demirbaşın durumunu seçtirir. -->
+        <label for="demirbas-kod-on-ek">Kod Ön Eki</label>
+        <input type="text" id="demirbas-kod-on-ek" placeholder="Örneğin: KL" maxlength="10" pattern="[A-Za-z0-9]+" required> <!-- KL-002 gibi kodların ilk kısmı. -->
+
+        <label for="demirbas-adet">Adet</label>
+        <input type="number" id="demirbas-adet" min="1" max="100" value="1" required> <!-- Aynı üründen kaç fiziksel adet ekleneceği. -->
+
+        <p>Yeni demirbaşlar başlangıçta Müsait olarak kaydedilir.</p>
 
         <button type="submit">Kaydet</button>
         <button type="button" id="form-iptal-btn">İptal</button>
@@ -97,6 +99,7 @@
                         <tr>
                             <th>ID</th>
                             <th>Demirbaş Adı</th>
+                            <th>Demirbaş Kodu</th>
                             <th>Durum</th>
                             <th>İşlemler</th>
                         </tr>

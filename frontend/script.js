@@ -21,6 +21,9 @@ async function demirbaslariGetir() { // Backend'den demirbaşları getirir.
             const adHucre = document.createElement("td"); // Demirbaş adı hücresini oluşturur.
             adHucre.textContent = demirbas.ad;
 
+            const kodHucre = document.createElement("td"); // Fiziksel ürünün benzersiz kodunu gösterir.
+            kodHucre.textContent = demirbas.demirbas_kodu || "—";
+
             const durumHucre = document.createElement("td"); // Durum hücresini oluşturur.
             durumHucre.textContent = demirbas.durum;
 
@@ -49,7 +52,7 @@ islemHucre.appendChild(duzenleButonu); // Düzenle butonunu Sil butonundan önce
 
 islemHucre.appendChild(silButonu); // Sil butonunu hücreye ekler.
 
-satir.append(idHucre, adHucre, durumHucre, islemHucre); // Hücreleri satıra ekler.
+satir.append(idHucre, adHucre, kodHucre, durumHucre, islemHucre); // Hücreleri satıra ekler.
 tablo.appendChild(satir); // Satırı tabloya ekler.
 
         });
@@ -91,7 +94,8 @@ demirbasFormu.addEventListener("submit", async (event) => { // Form gönderildi�
     event.preventDefault(); // Sayfanın yenilenmesini engeller.
 
     const ad = document.getElementById("demirbas-adi").value.trim(); // Demirbaş adını alır.
-    const durum = document.getElementById("demirbas-durumu").value; // Seçilen durumu alır.
+    const kod_on_ek = document.getElementById("demirbas-kod-on-ek").value.trim().toUpperCase(); // Kod ön ekini alır.
+    const adet = Number(document.getElementById("demirbas-adet").value); // Eklenecek fiziksel ürün sayısını alır.
 
     try {
         const cevap = await fetch("/api/demirbaslar", { // Backend'e POST isteği gönderir.
@@ -99,7 +103,7 @@ demirbasFormu.addEventListener("submit", async (event) => { // Form gönderildi�
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ ad, durum }) // Bilgileri JSON formatında gönderir.
+            body: JSON.stringify({ ad, kod_on_ek, adet }) // Ad, kod ön eki ve adedi gönderir.
         });
 
         const sonuc = await cevap.json(); // Sunucunun yanıtını alır.
@@ -108,7 +112,7 @@ demirbasFormu.addEventListener("submit", async (event) => { // Form gönderildi�
             throw new Error(sonuc.mesaj || "Demirbaş eklenemedi.");
         }
 
-       bildirimGoster("Demirbaş başarıyla eklendi!", "basarili"); // Sayfa içinde başarı bildirimi gösterir.
+       bildirimGoster(sonuc.mesaj || "Demirbaşlar başarıyla eklendi!", "basarili"); // Başarı bildirimi gösterir.
 
         demirbasFormu.reset(); // Form alanlarını temizler.
         formAlani.hidden = true; // Formu kapatır.
@@ -805,7 +809,7 @@ async function zimmetDemirbaslariniGetir() {
             secenek.value = demirbas.id;
 
             // Kullanıcıya demirbaşın adı gösterilir.
-            secenek.textContent = demirbas.ad;
+            secenek.textContent = `${demirbas.ad} (${demirbas.demirbas_kodu || "Kodsuz"})`; // Aynı adlı ürünleri ayırt eder.
 
             zimmetDemirbasSecimi.appendChild(secenek);
         });
