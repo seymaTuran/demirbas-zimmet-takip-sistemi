@@ -57,8 +57,15 @@
 
             </section>
 
-            <section class="tablo-alani"> <!-- Demirbaşların listeleneceği bölüm. -->
-                <h2>Demirbaş Listesi</h2>
+            <section class="tablo-alani" id="genel-stok-bolumu"> <!-- Genel Bakış: ürün bazında özet. -->
+                <h2>Ürün Stok Özeti</h2>
+                <table><thead><tr><th>Ürün Adı</th><th>Toplam</th><th>Müsait</th><th>Zimmetli</th></tr></thead>
+                <tbody id="stok-ozet-tablosu"></tbody></table>
+            </section>
+
+            <section class="tablo-alani" id="demirbaslar-bolumu" hidden> <!-- Demirbaşlar: tek tek fiziksel ürünler. -->
+                <h2>Demirbaş Yönetimi</h2>
+                <p>Her fiziksel ürün ayrı ID ve kod ile takip edilir. Stok artırmak için aynı ürün adı ve kod ön ekiyle yeni adet ekleyebilirsiniz.</p>
 
                 <button id="demirbas-ekle-btn" type="button">
     + Yeni Demirbaş Ekle
@@ -315,11 +322,7 @@
                 required
             >
 
-            <label for="duzenle-durum">Durum</label>
-            <select id="duzenle-durum" required>
-                <option value="Müsait">Müsait</option>
-                <option value="Zimmetli">Zimmetli</option>
-            </select>
+            <p>Durum yalnızca zimmet verme ve iade işlemleriyle otomatik güncellenir.</p>
 
             <div class="modal-butonlar">
                 <button type="button" id="duzenle-iptal">

@@ -57,6 +57,25 @@ tablo.appendChild(satir); // Satırı tabloya ekler.
 
         });
 
+        // Genel Bakış'ta aynı isimli ürünleri tek satırda gruplar.
+        const ozet = new Map();
+        demirbaslar.forEach(urun => {
+            const ad = urun.ad;
+            if (!ozet.has(ad)) ozet.set(ad, { ad, toplam: 0, musait: 0, zimmetli: 0 });
+            const grup = ozet.get(ad);
+            grup.toplam++;
+            if (urun.durum === "Müsait") grup.musait++;
+            if (urun.durum === "Zimmetli") grup.zimmetli++;
+        });
+        const ozetTablo = document.getElementById("stok-ozet-tablosu");
+        ozetTablo.innerHTML = "";
+        [...ozet.values()].sort((a, b) => a.ad.localeCompare(b.ad, "tr")).forEach(grup => {
+            const satir = ozetTablo.insertRow();
+            [grup.ad, grup.toplam, grup.musait, grup.zimmetli].forEach(deger => {
+                satir.insertCell().textContent = deger;
+            });
+        });
+
         document.getElementById("toplam-demirbas").textContent = demirbaslar.length; // Toplam sayıyı gösterir.
 
         document.getElementById("musait-demirbas").textContent =
@@ -213,7 +232,7 @@ async function demirbasDuzenle(id) {
         document.getElementById("duzenle-ad").value = demirbas.ad;
 
         // Mevcut durumunu seçim kutusuna yerleştirir.
-        document.getElementById("duzenle-durum").value = demirbas.durum;
+        // Demirbaş durumu bu formdan değiştirilemez.
 
         // Düzenleme penceresini açar.
         document.getElementById("duzenle-modal").hidden = false;
@@ -238,7 +257,7 @@ document.getElementById("duzenle-form").addEventListener("submit", async (event)
 
     // Kullanıcının girdiği yeni bilgileri alır.
     const ad = document.getElementById("duzenle-ad").value.trim();
-    const durum = document.getElementById("duzenle-durum").value;
+    // Durum alanı kaldırıldı; yalnızca ürün adı gönderilir.
 
     try {
         // Güncellenen bilgileri sunucuya gönderir.
@@ -247,7 +266,7 @@ document.getElementById("duzenle-form").addEventListener("submit", async (event)
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ ad, durum }) // Bilgileri JSON formatına çevirir.
+            body: JSON.stringify({ ad }) // Durum değişikliğine izin verilmez.
         });
 
         // Sunucudan gelen cevabı okur.
@@ -277,113 +296,41 @@ document.getElementById("duzenle-form").addEventListener("submit", async (event)
 });
 
 
-/* GENEL BAKIŞ VE PERSONELLER ARASINDA GEÇİŞ */
-
-// Sol menü bağlantılarını seçer.
+/* SAYFALAR ARASINDA GEÇİŞ */
 const menuGenel = document.getElementById("menu-genel");
+const menuDemirbaslar = document.getElementById("menu-demirbaslar");
 const menuPersoneller = document.getElementById("menu-personeller");
-
-// Personel bölümünü seçer.
-const personellerBolumu = document.getElementById("personeller-bolumu");
-
-// Genel Bakış bölümlerini seçer.
-// Personeller ve Zimmet İşlemleri bölümlerini dahil etmez.
-const genelBakisBolumleri = document.querySelectorAll(
-    ".ana-icerik > header, .ana-icerik > section:not(#personeller-bolumu):not(#zimmet-bolumu)"
-);
-
-// Personeller menüsüne tıklanınca çalışır.
-menuPersoneller.addEventListener("click", (event) => {
-    event.preventDefault(); // Sayfanın bağlantıya gitmesini engeller.
-
-
-// Zimmet İşlemleri bölümünü gizler.
-zimmetBolumu.hidden = true;
-
-
-    // Genel Bakış bölümlerini gizler.
-    genelBakisBolumleri.forEach((bolum) => {
-        bolum.hidden = true;
-    });
-
-    // Personel bölümünü gösterir.
-    personellerBolumu.hidden = false;
-
- // Sol menüdeki bütün seçimleri temizler.
-document.querySelectorAll(".yan-menu nav a").forEach((menu) => {
-    menu.classList.remove("aktif");
-});
-
-// Yalnızca Personeller menüsünü seçili yapar.
-menuPersoneller.classList.add("aktif");
-
-});
-
-// Genel Bakış menüsüne tıklanınca çalışır.
-menuGenel.addEventListener("click", (event) => {
-    event.preventDefault();
-
-
-// Zimmet İşlemleri bölümünü gizler.
-zimmetBolumu.hidden = true;
-
-
-    // Personel bölümünü gizler.
-    personellerBolumu.hidden = true;
-
-    // Genel Bakış bölümlerini yeniden gösterir.
-    genelBakisBolumleri.forEach((bolum) => {
-        bolum.hidden = false;
-    });
-
-    // Genel Bakış açıldığında en güncel demirbaş durumlarını ve sayaçları getirir.
-    demirbaslariGetir();
-    personelleriGetir();
-
-   
-// Sol menüde seçili olan bütün bağlantıları temizler.
-document.querySelectorAll(".yan-menu nav a").forEach((menu) => {
-    menu.classList.remove("aktif");
-});
-
-// Yalnızca Genel Bakış menüsünü seçili yapar.
-menuGenel.classList.add("aktif");
-
-});
-
-
-// ZİMMET İŞLEMLERİ MENÜ GEÇİŞİ
-
-// Sol menüdeki Zimmet İşlemleri bağlantısını seçer.
 const menuZimmet = document.getElementById("menu-zimmet");
-
-// Zimmet İşlemleri bölümünü seçer.
+const personellerBolumu = document.getElementById("personeller-bolumu");
 const zimmetBolumu = document.getElementById("zimmet-bolumu");
+const demirbaslarBolumu = document.getElementById("demirbaslar-bolumu");
+const genelStokBolumu = document.getElementById("genel-stok-bolumu");
+const genelBaslik = document.querySelector(".ana-icerik > header");
+const istatistikler = document.querySelector(".ana-icerik > .istatistikler");
 
-// Menü bağlantısına tıklanınca çalışır.
-menuZimmet.addEventListener("click", (event) => {
-    event.preventDefault(); // Sayfanın yeniden yönlenmesini engeller.
-
-    // Genel Bakış ve Personeller bölümünü gizler.
-    personellerBolumu.hidden = true;
-
-    // Genel Bakış bölümlerini gizler.
-genelBakisBolumleri.forEach((bolum) => {
-    bolum.hidden = true;
+function sayfaGoster(sayfa) { // Sadece seçilen sayfayı gösterir.
+    genelBaslik.hidden = sayfa !== "genel";
+    istatistikler.hidden = sayfa !== "genel";
+    genelStokBolumu.hidden = sayfa !== "genel";
+    demirbaslarBolumu.hidden = sayfa !== "demirbaslar";
+    personellerBolumu.hidden = sayfa !== "personeller";
+    zimmetBolumu.hidden = sayfa !== "zimmet";
+    document.querySelectorAll(".yan-menu nav a").forEach(menu => menu.classList.remove("aktif"));
+    ({ genel: menuGenel, demirbaslar: menuDemirbaslar, personeller: menuPersoneller, zimmet: menuZimmet })[sayfa].classList.add("aktif");
+}
+menuGenel.addEventListener("click", event => {
+    event.preventDefault(); sayfaGoster("genel");
+    demirbaslariGetir(); personelleriGetir();
 });
-
-    // Zimmet İşlemleri bölümünü gösterir.
-    zimmetBolumu.hidden = false;
-
-    // Menüdeki aktif bağlantıyı günceller.
-    document.querySelectorAll(".yan-menu nav a").forEach((menu) => {
-        menu.classList.remove("aktif");
-    });
-
-    menuZimmet.classList.add("aktif");
+menuDemirbaslar.addEventListener("click", event => {
+    event.preventDefault(); sayfaGoster("demirbaslar"); demirbaslariGetir();
 });
-
-
+menuPersoneller.addEventListener("click", event => {
+    event.preventDefault(); sayfaGoster("personeller"); personelleriGetir();
+});
+menuZimmet.addEventListener("click", event => {
+    event.preventDefault(); sayfaGoster("zimmet"); zimmetleriListele();
+});
 
 /* PERSONEL EKLEME FORMUNU AÇMA VE KAPATMA */
 
@@ -1045,7 +992,7 @@ async function zimmetleriListele() {
 }
 
 // Zimmet İşlemleri menüsüne basıldığında listeyi yeniler.
-menuZimmet.addEventListener("click", zimmetleriListele);
+// Zimmet listesi sayfaGoster menü işleyicisinde yenilenir.
 
 
 

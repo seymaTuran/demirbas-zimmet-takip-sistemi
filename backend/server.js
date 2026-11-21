@@ -111,20 +111,19 @@ app.get("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş g
 app.put("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş günceller.
     try {
         const id = Number(req.params.id); // URL'den ID'yi alır.
-        const { ad, durum } = req.body; // Gönderilen yeni bilgileri alır.
+        const { ad } = req.body; // Yalnızca ürün adını günceller; durum zimmet işlemleriyle belirlenir.
 
         if (!Number.isInteger(id) || id <= 0) { // ID'yi kontrol eder.
             return res.status(400).json({ mesaj: "Geçersiz ID." });
         }
 
-        if (typeof ad !== "string" || !ad.trim() ||
-            typeof durum !== "string" || !durum.trim()) { // Boş veya eksik bilgileri kontrol eder.
-            return res.status(400).json({ mesaj: "Ad ve durum zorunludur." });
+        if (typeof ad !== "string" || !ad.trim() || ad.trim().length > 100) { // Ürün adını doğrular.
+            return res.status(400).json({ mesaj: "Geçerli bir demirbaş adı giriniz." });
         }
 
         const [sonuc] = await db.query(
-            "UPDATE demirbaslar SET ad = ?, durum = ? WHERE id = ?", // MySQL kaydını günceller.
-            [ad.trim(), durum.trim(), id] // Yeni bilgileri güvenli şekilde gönderir.
+            "UPDATE demirbaslar SET ad = ? WHERE id = ?", // Durumu değiştirmez.
+            [ad.trim(), id] // Yeni bilgileri güvenli şekilde gönderir.
         );
 
         if (sonuc.affectedRows === 0) { // Kayıt bulunamadıysa kontrol eder.
@@ -133,7 +132,7 @@ app.put("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirbaş g
 
         res.json({
             mesaj: "Demirbaş başarıyla güncellendi.",
-            demirbas: { id, ad: ad.trim(), durum: durum.trim() }
+            demirbas: { id, ad: ad.trim() }
         }); // Güncelleme sonucunu gönderir.
 
     } catch (hata) {
@@ -152,6 +151,12 @@ app.delete("/api/demirbaslar/:id", async (req, res) => { // ID'ye göre demirba�
         if (!Number.isInteger(id) || id <= 0) { // ID'nin geçerli olup olmadığını kontrol eder.
             return res.status(400).json({ mesaj: "Geçersiz ID." });
         }
+
+        // Zimmet geçmişi olan fiziksel ürünler silinmez; geçmiş kayıtlar korunur.
+        const [gecmis] = await db.query("SELECT id FROM zimmetler WHERE demirbas_id = ? LIMIT 1", [id]);
+        if (gecmis.length) return res.status(409).json({ mesaj: "Zimmet geçmişi bulunan demirbaş silinemez." });
+        const [urunler] = await db.query("SELECT durum FROM demirbaslar WHERE id = ?", [id]);
+        if (urunler.length && urunler[0].durum !== "Müsait") return res.status(409).json({ mesaj: "Yalnızca müsait demirbaş silinebilir." });
 
         const [sonuc] = await db.query(
             "DELETE FROM demirbaslar WHERE id = ?", // MySQL'den ilgili kaydı siler.
