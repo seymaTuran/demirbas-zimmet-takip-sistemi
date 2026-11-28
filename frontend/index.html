@@ -10,7 +10,35 @@
 </head>
 <body>
 
-    <div class="uygulama"> <!-- Uygulamanın ana kapsayıcısı. -->
+    <!-- Giriş ve kayıt ekranı -->
+    <main id="kimlik-ekrani" class="kimlik-ekrani">
+        <section class="kimlik-kart" aria-labelledby="kimlik-baslik">
+            <h1 id="kimlik-baslik">Demirbaş Takip</h1>
+            <p>Demirbaş Zimmet Takip Sistemi</p>
+            <form id="giris-form">
+                <h2>Giriş Yap</h2>
+                <label for="giris-ad">Kullanıcı adı</label>
+                <input id="giris-ad" autocomplete="username" required maxlength="50">
+                <label for="giris-sifre">Şifre</label>
+                <input id="giris-sifre" type="password" autocomplete="current-password" required>
+                <button type="submit">Giriş Yap</button>
+                <button type="button" class="kimlik-gecis" id="kayit-ac">Hesabın yok mu? Kayıt ol</button>
+            </form>
+            <form id="kayit-form" hidden>
+                <h2>Kayıt Ol</h2>
+                <label for="kayit-ad">Kullanıcı adı</label>
+                <input id="kayit-ad" autocomplete="username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9_]+">
+                <label for="kayit-sifre">Şifre</label>
+                <input id="kayit-sifre" type="password" autocomplete="new-password" required minlength="8">
+                <button type="submit">Kayıt Ol</button>
+                <button type="button" class="kimlik-gecis" id="giris-ac">Zaten hesabın var mı? Giriş yap</button>
+            </form>
+            <p id="kimlik-mesaj" role="status" aria-live="polite"></p>
+        </section>
+    </main>
+
+
+    <div class="uygulama" hidden> <!-- Uygulamanın ana kapsayıcısı. -->
 
         <aside class="yan-menu"> <!-- Sol taraftaki menü. -->
             <h2>💜 Demirbaş Takip</h2>

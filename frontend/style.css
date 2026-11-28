@@ -958,3 +958,18 @@ tbody tr:hover {
     text-align: left;
     margin: 4px 0 8px;
 }
+
+/* GİRİŞ VE KAYIT EKRANI */
+[hidden] { display: none !important; } /* Gizli alanların görünmesini engeller. */
+.kimlik-ekrani { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.kimlik-kart { width: 100%; max-width: 420px; background: white; padding: 32px; border-radius: 16px; box-shadow: 0 8px 32px rgba(76,29,149,.12); }
+.kimlik-kart h1 { color: #6D28D9; font-size: 26px; margin-bottom: 8px; }
+.kimlik-kart > p { color: #777089; margin-bottom: 24px; line-height: 1.5; }
+.kimlik-kart form { display: flex; flex-direction: column; gap: 12px; }
+.kimlik-kart h2 { font-size: 21px; margin-bottom: 8px; }
+.kimlik-kart label { font-size: 14px; font-weight: bold; }
+.kimlik-kart input { width: 100%; padding: 12px; border: 1px solid #D8B4FE; border-radius: 8px; font: inherit; }
+.kimlik-kart input:focus { outline: 2px solid #A78BFA; }
+.kimlik-kart button { padding: 12px; border: 0; border-radius: 8px; background: #6D28D9; color: white; font: inherit; font-weight: bold; cursor: pointer; }
+.kimlik-kart .kimlik-gecis { background: transparent; color: #6D28D9; font-size: 14px; }
+#kimlik-mesaj { margin: 12px 0 0; font-size: 14px; }

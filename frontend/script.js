@@ -91,7 +91,7 @@ tablo.appendChild(satir); // Satırı tabloya ekler.
     }
 }
 
-demirbaslariGetir(); // Sayfa açıldığında fonksiyonu çalıştırır.
+// İlk veri yükleme, giriş bağlantısı tamamlandığında yapılacak.
 
 const ekleButonu = document.getElementById("demirbas-ekle-btn"); // Yeni demirbaş ekle butonunu bulur.
 const formAlani = document.getElementById("demirbas-form-alani"); // Gizli form alanını bulur.
@@ -495,7 +495,7 @@ satir.appendChild(islemHucre);
 }
 
 // Sayfa ilk açıldığında personelleri listeler.
-personelleriGetir();
+// Personel verileri giriş sonrasında yüklenecek.
 
 
 /* PERSONEL SİLME ONAY PENCERESİ */
@@ -1134,3 +1134,23 @@ zimmetTarihForm.addEventListener("submit", async (olay) => {
         kaydetButonu.disabled = false;
     }
 });
+
+/* GİRİŞ VE KAYIT EKRANI GEÇİŞLERİ */
+const girisFormu = document.getElementById("giris-form"); // Giriş formunu seçer.
+const kayitFormu = document.getElementById("kayit-form"); // Kayıt formunu seçer.
+const kimlikMesaj = document.getElementById("kimlik-mesaj"); // Sayfa içi mesaj alanı.
+function kimlikFormuGoster(kayit) {
+    girisFormu.reset(); // Önceki bilgileri temizler.
+    kayitFormu.reset();
+    girisFormu.hidden = kayit; // Kayıt açıldığında giriş formunu gizler.
+    kayitFormu.hidden = !kayit;
+    kimlikMesaj.textContent = "";
+    document.getElementById(kayit ? "kayit-ad" : "giris-ad").focus();
+}
+document.getElementById("kayit-ac").addEventListener("click", () => kimlikFormuGoster(true));
+document.getElementById("giris-ac").addEventListener("click", () => kimlikFormuGoster(false));
+// Bu aşamada yalnızca tasarım test edilir; API bağlantısı sonraki adımdadır.
+[girisFormu, kayitFormu].forEach(form => form.addEventListener("submit", event => {
+    event.preventDefault(); // Şifrelerin URL üzerinden gönderilmesini engeller.
+    kimlikMesaj.textContent = "API bağlantısı henüz tamamlanmadı.";
+}));
