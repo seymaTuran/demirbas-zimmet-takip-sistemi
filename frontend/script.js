@@ -1,7 +1,15 @@
+let oturumToken = null; // Token yalnızca açık sayfanın belleğinde tutulur.
+async function yetkiliFetch(adres, secenekler = {}) {
+    if (!oturumToken) throw new Error("Önce giriş yapmalısınız.");
+    const headers = new Headers(secenekler.headers);
+    headers.set("Authorization", `Bearer ${oturumToken}`); // JWT'yi API'ye gönderir.
+    return fetch(adres, { ...secenekler, headers });
+}
+
 
 async function demirbaslariGetir() { // Backend'den demirbaşları getirir.
     try {
-        const cevap = await fetch("http://localhost:3000/api/demirbaslar"); // API'ye GET isteği gönderir.
+        const cevap = await yetkiliFetch("/api/demirbaslar"); // API'ye GET isteği gönderir.
 
         if (!cevap.ok) { // Sunucudan başarılı yanıt gelip gelmediğini kontrol eder.
             throw new Error("Demirbaşlar alınamadı.");
@@ -117,7 +125,7 @@ demirbasFormu.addEventListener("submit", async (event) => { // Form gönderildi�
     const adet = Number(document.getElementById("demirbas-adet").value); // Eklenecek fiziksel ürün sayısını alır.
 
     try {
-        const cevap = await fetch("/api/demirbaslar", { // Backend'e POST isteği gönderir.
+        const cevap = await yetkiliFetch("/api/demirbaslar", { // Backend'e POST isteği gönderir.
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -166,7 +174,7 @@ document.getElementById("silme-onay").addEventListener("click", async () => {
     if (silinecekDemirbasId === null) return;
 
     try {
-        const cevap = await fetch(`/api/demirbaslar/${silinecekDemirbasId}`, {
+        const cevap = await yetkiliFetch(`/api/demirbaslar/${silinecekDemirbasId}`, {
             method: "DELETE"
         });
 
@@ -213,7 +221,7 @@ let duzenlenecekDemirbasId = null; // Düzenlenecek ürün grubundan seçilen fi
 
 async function demirbasDuzenle(id) { // Düzenle penceresini ürün grubunun stok bilgileriyle açar.
     try {
-        const cevap = await fetch(`/api/demirbaslar/${id}/grup`); // Ürün grubunun bilgilerini ister.
+        const cevap = await yetkiliFetch(`/api/demirbaslar/${id}/grup`); // Ürün grubunun bilgilerini ister.
         const grup = await cevap.json(); // Gelen yanıtı okur.
         if (!cevap.ok) throw new Error(grup.mesaj || "Ürün bilgileri alınamadı.");
 
@@ -246,7 +254,7 @@ document.getElementById("duzenle-form").addEventListener("submit", async (event)
     const kaydetButonu = document.getElementById("duzenle-kaydet");
     kaydetButonu.disabled = true; // Çift tıklamayla tekrar kayıt yapılmasını engeller.
     try {
-        const cevap = await fetch(`/api/demirbaslar/${duzenlenecekDemirbasId}/grup`, {
+        const cevap = await yetkiliFetch(`/api/demirbaslar/${duzenlenecekDemirbasId}/grup`, {
             method: "PUT", // Ürün grubunun adını ve stok sayısını günceller.
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ad, toplam_adet }) // Sunucuya yalnızca gerekli alanları gönderir.
@@ -337,7 +345,7 @@ document.getElementById("personel-form").addEventListener("submit", async (event
 
     try {
         // Personel bilgilerini backend API'sine gönderir.
-        const cevap = await fetch("/api/personeller", {
+        const cevap = await yetkiliFetch("/api/personeller", {
             method: "POST", // Yeni personel kaydı oluşturur.
             headers: {
                 "Content-Type": "application/json"
@@ -375,7 +383,7 @@ document.getElementById("personel-form").addEventListener("submit", async (event
 async function personelleriGetir() {
     try {
         // MySQL'deki personelleri API üzerinden getirir.
-        const cevap = await fetch("/api/personeller");
+        const cevap = await yetkiliFetch("/api/personeller");
 
         // Sunucudan gelen JSON verisini okur.
         const personeller = await cevap.json();
@@ -530,7 +538,7 @@ document.getElementById("personel-sil-onay").addEventListener("click", async () 
 
     try {
         // Seçilen personeli silmek için backend'e istek gönderir.
-        const cevap = await fetch(`/api/personeller/${silinecekPersonelId}`, {
+        const cevap = await yetkiliFetch(`/api/personeller/${silinecekPersonelId}`, {
             method: "DELETE"
         });
 
@@ -570,7 +578,7 @@ let duzenlenecekPersonelId = null;
 async function personelDuzenle(id) {
     try {
         // Personellerin güncel bilgilerini sunucudan getirir.
-        const cevap = await fetch("/api/personeller");
+        const cevap = await yetkiliFetch("/api/personeller");
         const personeller = await cevap.json();
 
         // Sunucu hata döndürürse işlemi durdurur.
@@ -631,7 +639,7 @@ document.getElementById("personel-duzenle-form").addEventListener("submit", asyn
 
     try {
         // Güncellenen bilgileri backend'e gönderir.
-        const cevap = await fetch(`/api/personeller/${duzenlenecekPersonelId}`, {
+        const cevap = await yetkiliFetch(`/api/personeller/${duzenlenecekPersonelId}`, {
             method: "PUT", // Mevcut personel kaydını günceller.
             headers: {
                 "Content-Type": "application/json"
@@ -699,7 +707,7 @@ const zimmetDemirbasSecimi = document.getElementById("zimmet-demirbas");
 async function zimmetDemirbaslariniGetir() {
     try {
         // Backend API'sinden demirbaş listesini alır.
-        const cevap = await fetch("/api/demirbaslar");
+        const cevap = await yetkiliFetch("/api/demirbaslar");
 
         // Sunucudan gelen cevabı kontrol eder.
         if (!cevap.ok) {
@@ -750,7 +758,7 @@ const zimmetPersonelSecimi = document.getElementById("zimmet-personel");
 async function zimmetPersonelleriniGetir() {
     try {
         // Backend API'sinden personel listesini alır.
-        const cevap = await fetch("/api/personeller");
+        const cevap = await yetkiliFetch("/api/personeller");
 
         // Sunucu yanıtını kontrol eder.
         if (!cevap.ok) {
@@ -812,7 +820,7 @@ zimmetForm.addEventListener("submit", async (olay) => {
 
     try {
         // Bilgileri backend API'sine gönderir.
-        const cevap = await fetch("/api/zimmetler", {
+        const cevap = await yetkiliFetch("/api/zimmetler", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -885,7 +893,7 @@ const zimmetTablo = document.getElementById("zimmet-tablo");
 async function zimmetleriListele() {
     try {
         // Backend API'sinden zimmet kayıtlarını ister.
-        const cevap = await fetch("/api/zimmetler");
+        const cevap = await yetkiliFetch("/api/zimmetler");
 
         // Sunucudan başarılı cevap gelip gelmediğini kontrol eder.
         if (!cevap.ok) {
@@ -1001,7 +1009,7 @@ zimmetIadeOnayButonu.addEventListener("click", async () => {
     buton.disabled = true;
 
     try {
-        const cevap = await fetch(`/api/zimmetler/${id}/iade`, { method: "PUT" });
+        const cevap = await yetkiliFetch(`/api/zimmetler/${id}/iade`, { method: "PUT" });
         const sonuc = await cevap.json();
         if (!cevap.ok) throw new Error(sonuc.mesaj || "Zimmet iade edilemedi.");
 
@@ -1040,7 +1048,7 @@ personelAktifOnay.addEventListener("click", async () => {
 
     personelAktifOnay.disabled = true; // Aynı isteğin iki kez gönderilmesini önler.
     try {
-        const cevap = await fetch(`/api/personeller/${aktifYapilacakPersonelId}/aktif`, {
+        const cevap = await yetkiliFetch(`/api/personeller/${aktifYapilacakPersonelId}/aktif`, {
             method: "PUT" // Backend'deki aktifleştirme API'sini çağırır.
         });
         const sonuc = await cevap.json();
@@ -1073,7 +1081,7 @@ async function zimmetTarihiDuzenle(zimmet) {
     document.getElementById("zimmet-yeni-tarih").max = zimmet.iade_tarihi ? turkiyeTarihiISO(zimmet.iade_tarihi) : "";
     if (aktif) {
         try {
-            const [dCevap, pCevap] = await Promise.all([fetch("/api/demirbaslar"), fetch("/api/personeller")]);
+            const [dCevap, pCevap] = await Promise.all([yetkiliFetch("/api/demirbaslar"), yetkiliFetch("/api/personeller")]);
             if (!dCevap.ok || !pCevap.ok) throw new Error("Seçenekler yüklenemedi.");
             const [demirbaslar, personeller] = await Promise.all([dCevap.json(), pCevap.json()]);
             const dSec = document.getElementById("zimmet-duzenle-demirbas");
@@ -1111,7 +1119,7 @@ zimmetTarihForm.addEventListener("submit", async (olay) => {
     const zimmet_tarihi = document.getElementById("zimmet-yeni-tarih").value;
     kaydetButonu.disabled = true; // Aynı anda iki kayıt isteğini engeller.
     try {
-        const cevap = await fetch(`/api/zimmetler/${duzenlenecekZimmetId}/duzenle`, {
+        const cevap = await yetkiliFetch(`/api/zimmetler/${duzenlenecekZimmetId}/duzenle`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1149,8 +1157,44 @@ function kimlikFormuGoster(kayit) {
 }
 document.getElementById("kayit-ac").addEventListener("click", () => kimlikFormuGoster(true));
 document.getElementById("giris-ac").addEventListener("click", () => kimlikFormuGoster(false));
-// Bu aşamada yalnızca tasarım test edilir; API bağlantısı sonraki adımdadır.
-[girisFormu, kayitFormu].forEach(form => form.addEventListener("submit", event => {
-    event.preventDefault(); // Şifrelerin URL üzerinden gönderilmesini engeller.
-    kimlikMesaj.textContent = "API bağlantısı henüz tamamlanmadı.";
-}));
+
+// Kayıt ve giriş formlarını gerçek API'ye bağlar.
+async function kimlikGonder(event, kayit) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const onEk = kayit ? "kayit" : "giris";
+    const kullanici_adi = document.getElementById(onEk + "-ad").value.trim();
+    const sifre = document.getElementById(onEk + "-sifre").value;
+    const butonlar = form.querySelectorAll("button");
+    butonlar.forEach(b => b.disabled = true);
+    kimlikMesaj.textContent = "İşlem yapılıyor...";
+    try {
+        const cevap = await fetch(`/api/auth/${onEk}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kullanici_adi, sifre })
+        });
+        const sonuc = await cevap.json();
+        if (!cevap.ok) throw new Error(sonuc.mesaj || "İşlem başarısız.");
+        if (kayit) {
+            kimlikFormuGoster(false);
+            document.getElementById("giris-ad").value = kullanici_adi;
+            kimlikMesaj.textContent = "Kayıt başarılı. Giriş yapabilirsiniz.";
+            return;
+        }
+        if (typeof sonuc.token !== "string" || !sonuc.token) throw new Error("Oturum tokenı alınamadı.");
+        oturumToken = sonuc.token; // Başarılı girişten sonra tokenı saklar.
+        form.reset();
+        kimlikMesaj.textContent = "";
+        document.getElementById("kimlik-ekrani").hidden = true;
+        document.querySelector(".uygulama").hidden = false;
+        sayfaGoster("genel");
+        await Promise.all([demirbaslariGetir(), personelleriGetir()]);
+    } catch (hata) {
+        kimlikMesaj.textContent = hata.message;
+    } finally {
+        butonlar.forEach(b => b.disabled = false);
+    }
+}
+girisFormu.addEventListener("submit", event => kimlikGonder(event, false));
+kayitFormu.addEventListener("submit", event => kimlikGonder(event, true));
