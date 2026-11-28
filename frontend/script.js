@@ -1224,3 +1224,32 @@ document.getElementById("cikis-btn").addEventListener("click", () => {
     oturumKullanici = null;
     location.reload(); // Eski verileri temizleyerek giriş ekranına döner.
 });
+
+// Arama ve durum filtresi: mevcut tablo satırlarını silmeden görünürlüğünü değiştirir.
+function listeFiltresiKur(ad, tabloId, aramaSutunlari, durumSutunu) {
+    const tablo = document.getElementById(tabloId);
+    const arama = document.getElementById(ad + "-arama");
+    const filtre = document.getElementById(ad + "-filtre");
+    const sonuc = document.getElementById(ad + "-sonuc");
+    const normal = metin => metin.trim().toLocaleLowerCase("tr-TR");
+    function uygula() {
+        let sayi = 0;
+        for (const satir of tablo.rows) {
+            // Boş liste mesajlarını veri satırı olarak sayma.
+            if (satir.cells.length <= durumSutunu) continue;
+            const eslesen = aramaSutunlari.some(i => normal(satir.cells[i].textContent).includes(normal(arama.value)));
+            const durum = ad === "zimmet" ? (satir.cells[4].textContent.trim() === "—" ? "İade Edilmeyen" : "İade Edilen") : satir.cells[durumSutunu].textContent.trim();
+            satir.hidden = !(eslesen && (!filtre.value || durum === filtre.value));
+            if (!satir.hidden) sayi++;
+        }
+        sonuc.textContent = sayi ? `${sayi} kayıt` : "Eşleşen kayıt yok.";
+    }
+    arama.addEventListener("input", uygula);
+    filtre.addEventListener("change", uygula);
+    // API tabloyu yenilediğinde mevcut filtreyi yeniden uygula.
+    new MutationObserver(uygula).observe(tablo, {childList: true, subtree: true});
+    uygula();
+}
+listeFiltresiKur("demirbas", "demirbas-tablosu", [1, 2], 3);
+listeFiltresiKur("personel", "personel-tablo", [1, 2], 4);
+listeFiltresiKur("zimmet", "zimmet-tablo", [1, 2], 5);
