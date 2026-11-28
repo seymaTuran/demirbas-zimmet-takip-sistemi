@@ -1232,20 +1232,37 @@ function listeFiltresiKur(ad, tabloId, aramaSutunlari, durumSutunu) {
     const filtre = document.getElementById(ad + "-filtre");
     const sonuc = document.getElementById(ad + "-sonuc");
     const normal = metin => metin.trim().toLocaleLowerCase("tr-TR");
+    const onceki = document.getElementById(ad + "-onceki");
+    const sonraki = document.getElementById(ad + "-sonraki");
+    const sayfaBilgisi = document.getElementById(ad + "-sayfa");
+    const sayfaBoyutu = 10; // Bir sayfada en fazla 10 kayıt gösterilir.
+    let sayfa = 1; // Her listenin sayfa numarası bağımsızdır.
     function uygula() {
-        let sayi = 0;
+        const eslesenSatirlar = [];
         for (const satir of tablo.rows) {
             // Boş liste mesajlarını veri satırı olarak sayma.
             if (satir.cells.length <= durumSutunu) continue;
             const eslesen = aramaSutunlari.some(i => normal(satir.cells[i].textContent).includes(normal(arama.value)));
             const durum = ad === "zimmet" ? (satir.cells[4].textContent.trim() === "—" ? "İade Edilmeyen" : "İade Edilen") : satir.cells[durumSutunu].textContent.trim();
-            satir.hidden = !(eslesen && (!filtre.value || durum === filtre.value));
-            if (!satir.hidden) sayi++;
+            satir.hidden = true; // Önce tüm veri satırlarını gizle.
+            if (eslesen && (!filtre.value || durum === filtre.value)) eslesenSatirlar.push(satir);
         }
+        const sayi = eslesenSatirlar.length;
+        const toplamSayfa = Math.max(1, Math.ceil(sayi / sayfaBoyutu));
+        sayfa = Math.max(1, Math.min(sayfa, toplamSayfa)); // Silme sonrası geçerli sayfada kal.
+        const baslangic = (sayfa - 1) * sayfaBoyutu;
+        eslesenSatirlar.slice(baslangic, baslangic + sayfaBoyutu).forEach(satir => { satir.hidden = false; });
         sonuc.textContent = sayi ? `${sayi} kayıt` : "Eşleşen kayıt yok.";
+        sayfaBilgisi.textContent = sayi ? `${sayfa} / ${toplamSayfa} sayfa · ${baslangic + 1}–${Math.min(baslangic + sayfaBoyutu, sayi)} / ${sayi} kayıt` : "0 kayıt";
+        onceki.disabled = sayfa <= 1;
+        sonraki.disabled = sayfa >= toplamSayfa;
     }
-    arama.addEventListener("input", uygula);
-    filtre.addEventListener("change", uygula);
+    // Arama veya filtre değişince ilk sayfaya dön.
+    function filtreDegisti() { sayfa = 1; uygula(); }
+    arama.addEventListener("input", filtreDegisti);
+    filtre.addEventListener("change", filtreDegisti);
+    onceki.addEventListener("click", () => { sayfa--; uygula(); });
+    sonraki.addEventListener("click", () => { sayfa++; uygula(); });
     // API tabloyu yenilediğinde mevcut filtreyi yeniden uygula.
     new MutationObserver(uygula).observe(tablo, {childList: true, subtree: true});
     uygula();
