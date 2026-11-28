@@ -1,9 +1,16 @@
+let oturumKullanici = null; // Giriş yapan hesabın bilgileri.
 let oturumToken = null; // Token yalnızca açık sayfanın belleğinde tutulur.
 async function yetkiliFetch(adres, secenekler = {}) {
     if (!oturumToken) throw new Error("Önce giriş yapmalısınız.");
     const headers = new Headers(secenekler.headers);
     headers.set("Authorization", `Bearer ${oturumToken}`); // JWT'yi API'ye gönderir.
-    return fetch(adres, { ...secenekler, headers });
+    const cevap = await fetch(adres, { ...secenekler, headers });
+    if (cevap.status === 401) {
+        oturumToken = null; // Geçersiz veya süresi dolmuş oturumu kapatır.
+        location.reload();
+        throw new Error("Oturum sona erdi.");
+    }
+    return cevap;
 }
 
 
@@ -55,10 +62,10 @@ duzenleButonu.addEventListener("click", () => { // Butona tıklanınca çalış�
     demirbasDuzenle(demirbas.id); // Düzenlenecek demirbaşın ID'sini gönderir.
 });
 
-islemHucre.appendChild(duzenleButonu); // Düzenle butonunu Sil butonundan önce ekler.
+if (yoneticiMi()) islemHucre.appendChild(duzenleButonu); // Yalnızca yönetici düzenleyebilir.
 
 
-islemHucre.appendChild(silButonu); // Sil butonunu hücreye ekler.
+if (yoneticiMi()) islemHucre.appendChild(silButonu); // Yalnızca yönetici silebilir.
 
 satir.append(idHucre, adHucre, kodHucre, durumHucre, islemHucre); // Hücreleri satıra ekler.
 tablo.appendChild(satir); // Satırı tabloya ekler.
@@ -472,13 +479,13 @@ personelDuzenleButonu.addEventListener("click", () => {
 });
 
 // Düzenle butonunu Sil butonundan önce ekler.
-islemHucre.appendChild(personelDuzenleButonu);
+if (yoneticiMi()) islemHucre.appendChild(personelDuzenleButonu);
 
 
 // Pasif personel tekrar pasife alınamaz; butonu yalnızca aktifken gösterir.
-if (personel.durum === "Aktif") {
+if (yoneticiMi() && personel.durum === "Aktif") {
     islemHucre.appendChild(silButonu);
-} else {
+} else if (yoneticiMi()) {
     // Pasif personel için yeniden aktifleştirme butonu gösterir.
     const aktifButonu = document.createElement("button");
     aktifButonu.type = "button";
@@ -1183,7 +1190,10 @@ async function kimlikGonder(event, kayit) {
             return;
         }
         if (typeof sonuc.token !== "string" || !sonuc.token) throw new Error("Oturum tokenı alınamadı.");
+        if (!sonuc.kullanici || !["yonetici", "kullanici"].includes(sonuc.kullanici.rol)) throw new Error("Kullanıcı rolü alınamadı.");
+        oturumKullanici = sonuc.kullanici;
         oturumToken = sonuc.token; // Başarılı girişten sonra tokenı saklar.
+        oturumBilgisiGoster();
         form.reset();
         kimlikMesaj.textContent = "";
         document.getElementById("kimlik-ekrani").hidden = true;
@@ -1198,3 +1208,19 @@ async function kimlikGonder(event, kayit) {
 }
 girisFormu.addEventListener("submit", event => kimlikGonder(event, false));
 kayitFormu.addEventListener("submit", event => kimlikGonder(event, true));
+
+/* ROL BİLGİSİ VE OTURUM YÖNETİMİ */
+function yoneticiMi() {
+    return oturumKullanici?.rol === "yonetici"; // Arayüz yetkisini belirler.
+}
+function oturumBilgisiGoster() {
+    document.getElementById("oturum-ad").textContent = oturumKullanici.kullanici_adi;
+    document.getElementById("oturum-rol").textContent = yoneticiMi() ? "Yönetici" : "Normal Kullanıcı";
+    document.getElementById("demirbas-ekle-btn").hidden = !yoneticiMi();
+    document.getElementById("personel-ekle-btn").hidden = !yoneticiMi();
+}
+document.getElementById("cikis-btn").addEventListener("click", () => {
+    oturumToken = null; // Bellekteki JWT'yi temizler.
+    oturumKullanici = null;
+    location.reload(); // Eski verileri temizleyerek giriş ekranına döner.
+});
