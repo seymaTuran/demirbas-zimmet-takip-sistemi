@@ -280,7 +280,7 @@ app.delete("/api/demirbaslar/:id", tokenDogrula, rolKontrol("yonetici"), async (
             return res.status(404).json({ mesaj: "Demirbaş bulunamadı." });
         }
 
-        res.json({ mesaj: "Demirbaş başarıyla silindi." }); // Başarı mesajı gönderir.
+        return res.status(204).end(); // Başarılı silme işleminde boş yanıt gönderir.
 
     } catch (hata) {
         console.error("Veritabanı hatası:", hata.message); // Hatayı terminalde gösterir.

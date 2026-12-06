@@ -1,3 +1,8 @@
+
+
+
+
+
 let oturumKullanici = null; // Giriş yapan hesabın bilgileri.
 let oturumToken = null; // Token yalnızca açık sayfanın belleğinde tutulur.
 async function yetkiliFetch(adres, secenekler = {}) {
@@ -192,9 +197,9 @@ document.getElementById("silme-onay").addEventListener("click", async () => {
             method: "DELETE"
         });
 
-        const sonuc = await cevap.json();
-
+        // 204 yanıtında gövde yoktur; yalnızca hata yanıtını JSON olarak okur.
         if (!cevap.ok) {
+            const sonuc = await cevap.json();
             throw new Error(sonuc.mesaj || "Demirbaş silinemedi.");
         }
 
@@ -1302,3 +1307,7 @@ async function demirbasDetayGoster(id) {
 document.getElementById("detay-geri").addEventListener("click", () => {
     sayfaGoster("demirbaslar"); // Mevcut arama, filtre ve sayfa bilgilerini korur.
 });
+
+
+
+
