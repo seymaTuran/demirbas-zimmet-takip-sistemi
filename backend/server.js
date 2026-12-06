@@ -1,4 +1,3 @@
-
 const express = require("express"); // Express kütüphanesini projeye dahil eder.
 
 const { tokenDogrula, rolKontrol } = require("./authMiddleware"); // JWT ve rol kontrolünü alır.
@@ -21,6 +20,28 @@ app.use(express.json()); // İstekle gönderilen JSON verilerini okumamızı sa�
 
 app.use("/api/auth", authRoutes); // Kullanıcı API'lerini /api/auth adresine bağlar.
 
+// Sayısal form değerlerini doğrular; boolean, dizi ve nesneleri kabul etmez.
+function pozitifTamSayi(deger) {
+    if (typeof deger !== "number" && (typeof deger !== "string" || !/^[1-9]\d*$/.test(deger))) return NaN;
+    const sayi = Number(deger);
+    return Number.isSafeInteger(sayi) && sayi > 0 && sayi <= 2147483647 ? sayi : NaN;
+}
+
+// Tarihin biçimini ve gerçekten var olan bir takvim günü olduğunu kontrol eder.
+function tarihGecerli(deger) {
+    if (typeof deger !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(deger) || deger < "1000-01-01") return false;
+    const tarih = new Date(deger + "T00:00:00Z");
+    return !Number.isNaN(tarih.getTime()) && tarih.toISOString().slice(0, 10) === deger;
+}
+
+// Personel alanlarının türünü ve e-posta biçimini doğrular.
+function personelGecerli(ad, departman, email) {
+    return typeof ad === "string" && ad.trim().length > 0 && ad.trim().length <= 100 &&
+        typeof departman === "string" && departman.trim().length > 0 && departman.trim().length <= 100 &&
+        (email == null || (typeof email === "string" && (email.trim() === "" ||
+            (email.trim().length <= 100 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())))));
+}
+
 const demirbaslar = [ // Demirbaşları tutacağımız dizi.
     { id: 1, ad: "Laptop", durum: "Müsait" }, // Birinci demirbaş.
     { id: 2, ad: "Monitör", durum: "Zimmetli" }, // İkinci demirbaş.
@@ -29,9 +50,9 @@ const demirbaslar = [ // Demirbaşları tutacağımız dizi.
 
 
 app.post("/api/demirbaslar", tokenDogrula, rolKontrol("yonetici"), async (req, res) => { // Aynı modelden birden fazla fiziksel demirbaş ekler.
-    const { ad, kod_on_ek, adet } = req.body; // Form bilgilerini alır.
+    const { ad, kod_on_ek, adet } = req.body || {}; // Form bilgilerini alır.
     const onEk = typeof kod_on_ek === "string" ? kod_on_ek.trim().toUpperCase() : "";
-    const sayi = Number(adet);
+    const sayi = pozitifTamSayi(adet);
     if (typeof ad !== "string" || !ad.trim() || ad.trim().length > 100 ||
         !/^[A-Z0-9]{1,10}$/.test(onEk) || !Number.isInteger(sayi) || sayi < 1 || sayi > 100) {
         return res.status(400).json({ mesaj: "Geçerli ad, kod ön eki ve 1-100 arasında adet giriniz." });
@@ -89,7 +110,7 @@ app.post("/api/demirbaslar", tokenDogrula, rolKontrol("yonetici"), async (req, r
 
 app.get("/api/demirbaslar/:id", tokenDogrula, async (req, res) => { // ID'ye göre demirbaş getirir.
     try {
-        const id = Number(req.params.id); // URL'deki ID'yi sayıya dönüştürür.
+        const id = pozitifTamSayi(req.params.id); // URL'deki ID'yi sayıya dönüştürür.
 
         if (!Number.isInteger(id) || id <= 0) { // ID'nin geçerli olup olmadığını kontrol eder.
             return res.status(400).json({ mesaj: "Geçersiz ID." });
@@ -116,7 +137,7 @@ app.get("/api/demirbaslar/:id", tokenDogrula, async (req, res) => { // ID'ye gö
 
 // Ürün grubu, aynı ada sahip fiziksel demirbaşlardan oluşur.
 app.get("/api/demirbaslar/:id/grup", tokenDogrula, async (req, res) => {
-    const id = Number(req.params.id); // Seçilen fiziksel ürünün ID'si.
+    const id = pozitifTamSayi(req.params.id); // Seçilen fiziksel ürünün ID'si.
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ mesaj: "Geçersiz ID." });
     try {
         const [secili] = await db.query("SELECT ad, demirbas_kodu FROM demirbaslar WHERE id = ?", [id]);
@@ -133,9 +154,9 @@ app.get("/api/demirbaslar/:id/grup", tokenDogrula, async (req, res) => {
 
 // Bir ürün grubunun adını değiştirir ve istenirse yeni fiziksel adetler ekler.
 app.put("/api/demirbaslar/:id/grup", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
-    const id = Number(req.params.id); // Düzenlenecek grubun örnek ID'si.
-    const { ad, toplam_adet } = req.body; // Yeni ortak ad ve hedef toplam adet.
-    const hedef = Number(toplam_adet);
+    const id = pozitifTamSayi(req.params.id); // Düzenlenecek grubun örnek ID'si.
+    const { ad, toplam_adet } = req.body || {}; // Yeni ortak ad ve hedef toplam adet.
+    const hedef = pozitifTamSayi(toplam_adet);
     if (!Number.isInteger(id) || id <= 0 || typeof ad !== "string" || !ad.trim() || ad.trim().length > 100 || !Number.isInteger(hedef) || hedef < 1) {
         return res.status(400).json({ mesaj: "Geçerli ürün adı ve toplam adet giriniz." });
     }
@@ -202,8 +223,8 @@ app.put("/api/demirbaslar/:id/grup", tokenDogrula, rolKontrol("yonetici"), async
 
 app.put("/api/demirbaslar/:id", tokenDogrula, rolKontrol("yonetici"), async (req, res) => { // ID'ye göre demirbaş günceller.
     try {
-        const id = Number(req.params.id); // URL'den ID'yi alır.
-        const { ad } = req.body; // Yalnızca ürün adını günceller; durum zimmet işlemleriyle belirlenir.
+        const id = pozitifTamSayi(req.params.id); // URL'den ID'yi alır.
+        const { ad } = req.body || {}; // Yalnızca ürün adını günceller; durum zimmet işlemleriyle belirlenir.
 
         if (!Number.isInteger(id) || id <= 0) { // ID'yi kontrol eder.
             return res.status(400).json({ mesaj: "Geçersiz ID." });
@@ -238,7 +259,7 @@ app.put("/api/demirbaslar/:id", tokenDogrula, rolKontrol("yonetici"), async (req
  
 app.delete("/api/demirbaslar/:id", tokenDogrula, rolKontrol("yonetici"), async (req, res) => { // ID'ye göre demirbaş siler.
     try {
-        const id = Number(req.params.id); // URL'deki ID'yi sayıya dönüştürür.
+        const id = pozitifTamSayi(req.params.id); // URL'deki ID'yi sayıya dönüştürür.
 
         if (!Number.isInteger(id) || id <= 0) { // ID'nin geçerli olup olmadığını kontrol eder.
             return res.status(400).json({ mesaj: "Geçersiz ID." });
@@ -312,12 +333,12 @@ app.get("/api/personeller", tokenDogrula, async (req, res) => {
 app.post("/api/personeller", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
     try {
         // Kullanıcının gönderdiği bilgileri alır.
-        const { ad_soyad, departman, email } = req.body;
+        const { ad_soyad, departman, email } = req.body || {};
 
         // Zorunlu alanların doldurulup doldurulmadığını kontrol eder.
-        if (!ad_soyad?.trim() || !departman?.trim()) {
+        if (!personelGecerli(ad_soyad, departman, email)) {
             return res.status(400).json({
-                mesaj: "Ad soyad ve departman alanları zorunludur."
+                mesaj: "Geçerli ad soyad, departman ve varsa e-posta giriniz."
             });
         }
 
@@ -356,7 +377,7 @@ app.post("/api/personeller", tokenDogrula, rolKontrol("yonetici"), async (req, r
 app.delete("/api/personeller/:id", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
     const id = req.params.id; // İşlem yapılacak personelin ID'sini alır.
 
-    if (!/^[1-9]\d*$/.test(id)) { // Geçerli bir pozitif tam sayı olup olmadığını kontrol eder.
+    if (!Number.isSafeInteger(pozitifTamSayi(id))) { // Geçerli bir pozitif tam sayı olup olmadığını kontrol eder.
         return res.status(400).json({ mesaj: "Geçersiz personel ID'si." });
     }
 
@@ -410,7 +431,7 @@ app.delete("/api/personeller/:id", tokenDogrula, rolKontrol("yonetici"), async (
 app.put("/api/personeller/:id/aktif", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
     const id = req.params.id; // Aktifleştirilecek personelin ID'sini alır.
 
-    if (!/^[1-9]\d*$/.test(id)) { // ID'nin geçerli olup olmadığını kontrol eder.
+    if (!Number.isSafeInteger(pozitifTamSayi(id))) { // ID'nin geçerli olup olmadığını kontrol eder.
         return res.status(400).json({ mesaj: "Geçersiz personel ID'si." });
     }
 
@@ -443,19 +464,19 @@ app.put("/api/personeller/:id", tokenDogrula, rolKontrol("yonetici"), async (req
         const id = req.params.id;
 
         // Kullanıcının gönderdiği yeni bilgileri alır.
-        const { ad_soyad, departman, email } = req.body;
+        const { ad_soyad, departman, email } = req.body || {};
 
         // ID'nin geçerli olup olmadığını kontrol eder.
-        if (!/^[1-9]\d*$/.test(id)) {
+        if (!Number.isSafeInteger(pozitifTamSayi(id))) {
             return res.status(400).json({
                 mesaj: "Geçersiz personel ID'si."
             });
         }
 
         // Zorunlu alanların boş olup olmadığını kontrol eder.
-        if (!ad_soyad?.trim() || !departman?.trim()) {
+        if (!personelGecerli(ad_soyad, departman, email)) {
             return res.status(400).json({
-                mesaj: "Ad soyad ve departman zorunludur."
+                mesaj: "Geçerli ad soyad, departman ve varsa e-posta giriniz."
             });
         }
 
@@ -534,18 +555,17 @@ app.get("/api/zimmetler", tokenDogrula, async (req, res) => {
 app.post("/api/zimmetler", tokenDogrula, async (req, res) => {
 
     // Formdan gönderilen bilgileri alır.
-    const { demirbas_id, personel_id, zimmet_tarihi } = req.body;
+    const { demirbas_id, personel_id, zimmet_tarihi } = req.body || {};
 
     // ID değerlerini sayıya dönüştürür.
-    const demirbasId = Number(demirbas_id);
-    const personelId = Number(personel_id);
+    const demirbasId = pozitifTamSayi(demirbas_id);
+    const personelId = pozitifTamSayi(personel_id);
 
     // Eksik veya geçersiz bilgileri kontrol eder.
     if (
         !Number.isInteger(demirbasId) || demirbasId <= 0 ||
         !Number.isInteger(personelId) || personelId <= 0 ||
-        typeof zimmet_tarihi !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(zimmet_tarihi)
+        !tarihGecerli(zimmet_tarihi)
     ) {
         return res.status(400).json({
             mesaj: "Geçerli demirbaş, personel ve tarih seçiniz."
@@ -659,16 +679,14 @@ mesaj: "Personel bulunamadı veya pasif durumda. Yalnızca aktif personele zimme
 // ZİMMET TARİHİNİ DÜZENLEME API'Sİ
 app.put("/api/zimmetler/:id/tarih", tokenDogrula, async (req, res) => {
     const id = req.params.id; // Düzenlenecek zimmetin ID'sini alır.
-    const { zimmet_tarihi } = req.body; // Kullanıcının seçtiği yeni tarihi alır.
+    const { zimmet_tarihi } = req.body || {}; // Kullanıcının seçtiği yeni tarihi alır.
 
-    if (!/^[1-9]\d*$/.test(id)) {
+    if (!Number.isSafeInteger(pozitifTamSayi(id))) {
         return res.status(400).json({ mesaj: "Geçersiz zimmet ID'si." });
     }
 
     // Tarihin gerçekten var olan bir takvim günü olduğunu doğrular.
-    const gecerliBicim = typeof zimmet_tarihi === "string" && /^\d{4}-\d{2}-\d{2}$/.test(zimmet_tarihi);
-    const tarih = gecerliBicim ? new Date(`${zimmet_tarihi}T00:00:00Z`) : null;
-    if (!tarih || Number.isNaN(tarih.getTime()) || tarih.toISOString().slice(0, 10) !== zimmet_tarihi) {
+    if (!tarihGecerli(zimmet_tarihi)) {
         return res.status(400).json({ mesaj: "Geçerli bir zimmet tarihi seçiniz." });
     }
 
@@ -713,11 +731,9 @@ app.put("/api/zimmetler/:id/tarih", tokenDogrula, async (req, res) => {
 
 // Zimmet düzenleme: aktif kayıtta demirbaş/personel/tarih, iade edilmişte yalnız tarih.
 app.put("/api/zimmetler/:id/duzenle", tokenDogrula, async (req, res) => {
-    const id = Number(req.params.id);
-    const { zimmet_tarihi, demirbas_id, personel_id } = req.body;
-    const gecerliTarih = typeof zimmet_tarihi === "string" && /^\d{4}-\d{2}-\d{2}$/.test(zimmet_tarihi)
-        && !Number.isNaN(Date.parse(zimmet_tarihi + "T00:00:00Z"))
-        && new Date(zimmet_tarihi + "T00:00:00Z").toISOString().slice(0, 10) === zimmet_tarihi;
+    const id = pozitifTamSayi(req.params.id);
+    const { zimmet_tarihi, demirbas_id, personel_id } = req.body || {};
+    const gecerliTarih = tarihGecerli(zimmet_tarihi);
     if (!Number.isSafeInteger(id) || id <= 0 || !gecerliTarih) {
         return res.status(400).json({ mesaj: "Geçerli zimmet ID'si ve tarih giriniz." });
     }
@@ -746,8 +762,8 @@ app.put("/api/zimmetler/:id/duzenle", tokenDogrula, async (req, res) => {
             }
             await baglanti.query("UPDATE zimmetler SET zimmet_tarihi = ? WHERE id = ?", [zimmet_tarihi, id]);
         } else {
-            const yeniDemirbas = Number(demirbas_id);
-            const yeniPersonel = Number(personel_id);
+            const yeniDemirbas = pozitifTamSayi(demirbas_id);
+            const yeniPersonel = pozitifTamSayi(personel_id);
             if (!Number.isSafeInteger(yeniDemirbas) || yeniDemirbas <= 0 ||
                 !Number.isSafeInteger(yeniPersonel) || yeniPersonel <= 0) {
                 await baglanti.rollback();
@@ -799,7 +815,7 @@ app.put("/api/zimmetler/:id/duzenle", tokenDogrula, async (req, res) => {
 app.put("/api/zimmetler/:id/iade", tokenDogrula, async (req, res) => {
     const id = req.params.id; // İade edilecek zimmet kaydının ID'sini alır.
 
-    if (!/^[1-9]\d*$/.test(id)) { // ID'nin geçerli olduğunu kontrol eder.
+    if (!Number.isSafeInteger(pozitifTamSayi(id))) { // ID'nin geçerli olduğunu kontrol eder.
         return res.status(400).json({ mesaj: "Geçersiz zimmet ID'si." });
     }
 
@@ -854,4 +870,3 @@ app.put("/api/zimmetler/:id/iade", tokenDogrula, async (req, res) => {
 app.listen(PORT, () => { // Sunucuyu belirtilen portta başlatır.
     console.log(`Sunucu http://localhost:${PORT} adresinde çalışıyor.`); // Terminale bilgi yazar.
 });
-
