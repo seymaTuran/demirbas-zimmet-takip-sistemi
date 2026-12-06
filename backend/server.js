@@ -867,6 +867,12 @@ app.put("/api/zimmetler/:id/iade", tokenDogrula, async (req, res) => {
 });
 
 
-app.listen(PORT, () => { // Sunucuyu belirtilen portta başlatır.
-    console.log(`Sunucu http://localhost:${PORT} adresinde çalışıyor.`); // Terminale bilgi yazar.
-});
+// Sunucuyu yalnızca server.js doğrudan çalıştırıldığında başlatır.
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Sunucu http://localhost:${PORT} adresinde çalışıyor.`);
+    });
+}
+
+// Express uygulamasını Supertest ile otomatik testlerde kullanılabilir yapar.
+module.exports = app;
