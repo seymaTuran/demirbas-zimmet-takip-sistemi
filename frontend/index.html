@@ -92,8 +92,10 @@
 
             <section class="tablo-alani" id="genel-stok-bolumu"> <!-- Genel Bakış: ürün bazında özet. -->
                 <h2>Ürün Stok Özeti</h2>
-                <table><thead><tr><th>Ürün Adı</th><th>Toplam</th><th>Müsait</th><th>Zimmetli</th></tr></thead>
+                <div class="tablo-kaydir" tabindex="0" role="region" aria-label="Kaydırılabilir veri tablosu">
+<table><thead><tr><th>Ürün Adı</th><th>Toplam</th><th>Müsait</th><th>Zimmetli</th></tr></thead>
                 <tbody id="stok-ozet-tablosu"></tbody></table>
+</div>
             </section>
 
             <section class="tablo-alani" id="demirbaslar-bolumu" hidden> <!-- Demirbaşlar: tek tek fiziksel ürünler. -->
@@ -141,7 +143,8 @@
                     <select id="demirbas-filtre"><option value="">Tümü</option><option>Müsait</option><option>Zimmetli</option></select>
                     <span id="demirbas-sonuc" role="status"></span>
                 </div>
-                <table>
+                <div class="tablo-kaydir" tabindex="0" role="region" aria-label="Kaydırılabilir veri tablosu">
+<table>
                     <thead>
                         <tr>
                             <th>ID</th>
@@ -156,6 +159,7 @@
                         <!-- Demirbaşlar JavaScript ile buraya eklenecek. -->
                     </tbody>
                 </table>
+</div>
                 <nav class="sayfalama" aria-label="Demirbas liste sayfaları">
                     <button type="button" id="demirbas-onceki">Önceki</button>
                     <span id="demirbas-sayfa" role="status"></span>
@@ -232,7 +236,8 @@
                     <select id="personel-filtre"><option value="">Tümü</option><option>Aktif</option><option>Pasif</option></select>
                     <span id="personel-sonuc" role="status"></span>
                 </div>
-                <table>
+                <div class="tablo-kaydir" tabindex="0" role="region" aria-label="Kaydırılabilir veri tablosu">
+<table>
             <thead>
                 <tr>
                     <th>ID</th>
@@ -248,6 +253,7 @@
                 <!-- Personeller JavaScript ile eklenecek. -->
             </tbody>
         </table>
+</div>
                 <nav class="sayfalama" aria-label="Personel liste sayfaları">
                     <button type="button" id="personel-onceki">Önceki</button>
                     <span id="personel-sayfa" role="status"></span>
@@ -309,7 +315,8 @@
                     <select id="zimmet-filtre"><option value="">Tümü</option><option>İade Edilen</option><option>İade Edilmeyen</option></select>
                     <span id="zimmet-sonuc" role="status"></span>
                 </div>
-                <table>
+                <div class="tablo-kaydir" tabindex="0" role="region" aria-label="Kaydırılabilir veri tablosu">
+<table>
             <thead>
                 <tr>
                     <th>ID</th>
@@ -326,6 +333,7 @@
             <tbody id="zimmet-tablo">
             </tbody>
         </table>
+</div>
                 <nav class="sayfalama" aria-label="Zimmet liste sayfaları">
                     <button type="button" id="zimmet-onceki">Önceki</button>
                     <span id="zimmet-sayfa" role="status"></span>

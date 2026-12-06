@@ -994,3 +994,53 @@ tr[hidden] { display: none !important; }
 .sayfalama span { color: #6D28D9; font-size: 14px; }
 .sayfalama button { padding: 9px 14px; border: 1px solid #6D28D9; border-radius: 8px; background: #6D28D9; color: white; font: inherit; cursor: pointer; }
 .sayfalama button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* RESPONSIVE TASARIM: mevcut işlevleri değiştirmeden ekran uyumu sağlar. */
+.yan-menu { flex-shrink: 0; }
+.tablo-kaydir { width: 100%; min-width: 0; overflow-x: auto; } /* Yalnızca tablo yatay kayar. */
+.tablo-kaydir table { min-width: 480px; }
+#demirbaslar-bolumu table { min-width: 650px; }
+#personeller-bolumu table { min-width: 720px; }
+#zimmet-bolumu table { min-width: 800px; }
+.tablo-kaydir td { overflow-wrap: anywhere; }
+.tablo-kaydir td button { margin-bottom: 4px; }
+.modal-kutu { max-height: calc(100vh - 40px); overflow-y: auto; } /* Uzun formlarda kaydırma sağlar. */
+form input, form select { min-width: 0; max-width: 100%; }
+.bildirim { overflow-wrap: anywhere; }
+@media (max-width: 1200px) {
+    .ana-icerik { padding: 24px; }
+    .yan-menu { width: 220px; padding: 24px 16px; }
+    .istatistikler { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+    .uygulama { flex-direction: column; }
+    .yan-menu { width: 100%; padding: 16px; }
+    .yan-menu h2 { margin-bottom: 16px; }
+    .yan-menu nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .yan-menu a { padding: 12px; overflow-wrap: anywhere; }
+    .oturum-bilgi { padding-top: 16px; }
+    .ana-icerik { padding: 20px; }
+    .personel-baslik { flex-wrap: wrap; }
+    .tablo-alani, .personel-tablo-kutu { padding: 16px; }
+}
+@media (max-width: 480px) {
+    .ana-icerik { padding: 12px; }
+    .istatistikler { grid-template-columns: 1fr; gap: 12px; }
+    .kart { padding: 18px; }
+    .tablo-alani, .personel-tablo-kutu { padding: 12px; }
+    .liste-filtre { flex-direction: column; align-items: stretch; }
+    .liste-filtre input { flex: 0 1 auto; width: 100%; }
+    .liste-filtre select { width: 100%; }
+    .sayfalama { justify-content: center; gap: 8px; }
+    .sayfalama span { order: -1; width: 100%; text-align: center; }
+    .sayfalama button { min-height: 44px; }
+    .personel-baslik { align-items: stretch; flex-direction: column; }
+    #demirbas-form-alani, #personel-form-alani, #zimmet-form-alani { padding: 14px; }
+    .modal-overlay { padding: 12px; }
+    .modal-overlay .modal-kutu { padding: 20px 16px; max-height: calc(100vh - 24px); }
+    .modal-butonlar, .personel-form-butonlar { flex-wrap: wrap; }
+    .modal-butonlar button { min-width: 100px; }
+    .bildirim { top: 12px; right: 12px; left: 12px; min-width: 0; max-width: none; }
+    .kimlik-ekrani { padding: 12px; }
+    .kimlik-kart { padding: 24px 18px; }
+}
