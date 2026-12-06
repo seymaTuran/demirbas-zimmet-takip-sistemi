@@ -62,6 +62,13 @@ duzenleButonu.addEventListener("click", () => { // Butona tıklanınca çalış�
     demirbasDuzenle(demirbas.id); // Düzenlenecek demirbaşın ID'sini gönderir.
 });
 
+const detayButonu = document.createElement("button"); // Detay butonunu oluşturur.
+detayButonu.type = "button";
+detayButonu.className = "detay-btn";
+detayButonu.textContent = "Detay";
+detayButonu.addEventListener("click", () => demirbasDetayGoster(demirbas.id));
+islemHucre.appendChild(detayButonu); // Her iki rol de detayları görebilir.
+
 if (yoneticiMi()) islemHucre.appendChild(duzenleButonu); // Yalnızca yönetici düzenleyebilir.
 
 
@@ -293,7 +300,10 @@ const genelStokBolumu = document.getElementById("genel-stok-bolumu");
 const genelBaslik = document.querySelector(".ana-icerik > header");
 const istatistikler = document.querySelector(".ana-icerik > .istatistikler");
 
+let detayIstekNo = 0; // Eski API yanıtlarının ekranı değiştirmesini engeller.
 function sayfaGoster(sayfa) { // Sadece seçilen sayfayı gösterir.
+    detayIstekNo++;
+    document.getElementById("demirbas-detay-bolumu").hidden = sayfa !== "detay";
     genelBaslik.hidden = sayfa !== "genel";
     istatistikler.hidden = sayfa !== "genel";
     genelStokBolumu.hidden = sayfa !== "genel";
@@ -301,7 +311,7 @@ function sayfaGoster(sayfa) { // Sadece seçilen sayfayı gösterir.
     personellerBolumu.hidden = sayfa !== "personeller";
     zimmetBolumu.hidden = sayfa !== "zimmet";
     document.querySelectorAll(".yan-menu nav a").forEach(menu => menu.classList.remove("aktif"));
-    ({ genel: menuGenel, demirbaslar: menuDemirbaslar, personeller: menuPersoneller, zimmet: menuZimmet })[sayfa].classList.add("aktif");
+    ({ genel: menuGenel, demirbaslar: menuDemirbaslar, personeller: menuPersoneller, zimmet: menuZimmet, detay: menuDemirbaslar })[sayfa].classList.add("aktif");
 }
 menuGenel.addEventListener("click", event => {
     event.preventDefault(); sayfaGoster("genel");
@@ -1270,3 +1280,25 @@ function listeFiltresiKur(ad, tabloId, aramaSutunlari, durumSutunu) {
 listeFiltresiKur("demirbas", "demirbas-tablosu", [1, 2], 3);
 listeFiltresiKur("personel", "personel-tablo", [1, 2], 4);
 listeFiltresiKur("zimmet", "zimmet-tablo", [1, 2], 5);
+
+// Seçilen demirbaşın güncel bilgilerini mevcut detay API'sinden alır.
+async function demirbasDetayGoster(id) {
+    const istekNo = ++detayIstekNo;
+    try {
+        const cevap = await yetkiliFetch(`/api/demirbaslar/${id}`);
+        const urun = await cevap.json();
+        if (istekNo !== detayIstekNo) return; // Kullanıcı başka ekrana geçtiyse yanıtı kullanma.
+        if (!cevap.ok) throw new Error(urun.mesaj || "Demirbaş bilgileri alınamadı.");
+        document.getElementById("detay-id").textContent = urun.id;
+        document.getElementById("detay-ad").textContent = urun.ad;
+        document.getElementById("detay-kod").textContent = urun.demirbas_kodu || "—";
+        document.getElementById("detay-durum").textContent = urun.durum;
+        sayfaGoster("detay"); // Listeyi gizler, detay ekranını açar.
+        document.getElementById("demirbas-detay-bolumu").scrollIntoView({block: "start"});
+    } catch (hata) {
+        if (istekNo === detayIstekNo) bildirimGoster(hata.message, "hata");
+    }
+}
+document.getElementById("detay-geri").addEventListener("click", () => {
+    sayfaGoster("demirbaslar"); // Mevcut arama, filtre ve sayfa bilgilerini korur.
+});
