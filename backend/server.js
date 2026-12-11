@@ -319,7 +319,7 @@ app.get("/api/personeller", tokenDogrula, async (req, res) => {
         const [personeller] = await db.query(
             
 // Aktif ve pasif bütün personelleri listeler.
-"SELECT * FROM personeller ORDER BY id ASC"
+"SELECT p.id, p.ad_soyad, b.ad AS departman, p.email, p.durum, p.birim_id FROM personeller p INNER JOIN birimler b ON p.birim_id = b.id ORDER BY p.id ASC"
 
         );
 
@@ -340,6 +340,7 @@ app.get("/api/personeller", tokenDogrula, async (req, res) => {
 /* YENİ PERSONEL EKLEME API'Sİ */
 
 app.post("/api/personeller", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
+    let baglanti;
     try {
         // Kullanıcının gönderdiği bilgileri alır.
         const { ad_soyad, departman, email } = req.body || {};
@@ -351,12 +352,23 @@ app.post("/api/personeller", tokenDogrula, rolKontrol("yonetici"), async (req, r
             });
         }
 
+        // Birim ve personel değişikliklerini aynı işlemde kaydeder.
+        baglanti = await db.getConnection();
+        await baglanti.beginTransaction();
+        // Birim mevcutsa ID'sini alır, yoksa yeni birim oluşturur.
+        const [birim] = await baglanti.query(
+            "INSERT INTO birimler (ad) VALUES (?) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
+            [departman.trim()]
+        );
+        const birimId = birim.insertId;
+
         // Personel bilgilerini MySQL veritabanına kaydeder.
-        const [sonuc] = await db.query(
-            "INSERT INTO personeller (ad_soyad, departman, email) VALUES (?, ?, ?)",
-            [ad_soyad.trim(), departman.trim(), email?.trim() || null]
+        const [sonuc] = await baglanti.query(
+            "INSERT INTO personeller (ad_soyad, birim_id, email) VALUES (?, ?, ?)",
+            [ad_soyad.trim(), birimId, email?.trim() || null]
         );
 
+        await baglanti.commit();
         // Başarılı işlem sonucunu gönderir.
         res.status(201).json({
             mesaj: "Personel başarıyla eklendi.",
@@ -364,6 +376,7 @@ app.post("/api/personeller", tokenDogrula, rolKontrol("yonetici"), async (req, r
         });
 
     } catch (hata) {
+        if (baglanti) await baglanti.rollback();
         // Aynı e-posta adresi tekrar kullanılırsa hata döndürür.
         if (hata.code === "ER_DUP_ENTRY") {
             return res.status(409).json({
@@ -377,6 +390,8 @@ app.post("/api/personeller", tokenDogrula, rolKontrol("yonetici"), async (req, r
         res.status(500).json({
             mesaj: "Personel eklenirken bir hata oluştu."
         });
+    } finally {
+        if (baglanti) baglanti.release();
     }
 });
 
@@ -468,6 +483,7 @@ app.put("/api/personeller/:id/aktif", tokenDogrula, rolKontrol("yonetici"), asyn
 /* PERSONEL GÜNCELLEME API'Sİ */
 
 app.put("/api/personeller/:id", tokenDogrula, rolKontrol("yonetici"), async (req, res) => {
+    let baglanti;
     try {
         // Güncellenecek personelin ID'sini alır.
         const id = req.params.id;
@@ -489,25 +505,38 @@ app.put("/api/personeller/:id", tokenDogrula, rolKontrol("yonetici"), async (req
             });
         }
 
+        // Birim ve personel değişikliklerini aynı işlemde kaydeder.
+        baglanti = await db.getConnection();
+        await baglanti.beginTransaction();
+        // Birim mevcutsa ID'sini alır, yoksa yeni birim oluşturur.
+        const [birim] = await baglanti.query(
+            "INSERT INTO birimler (ad) VALUES (?) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
+            [departman.trim()]
+        );
+        const birimId = birim.insertId;
+
         // Personelin bilgilerini MySQL'de günceller.
-        const [sonuc] = await db.query(
-            "UPDATE personeller SET ad_soyad = ?, departman = ?, email = ? WHERE id = ?",
-            [ad_soyad.trim(), departman.trim(), email?.trim() || null, id]
+        const [sonuc] = await baglanti.query(
+            "UPDATE personeller SET ad_soyad = ?, birim_id = ?, email = ? WHERE id = ?",
+            [ad_soyad.trim(), birimId, email?.trim() || null, id]
         );
 
         // Personel bulunamazsa hata döndürür.
         if (sonuc.affectedRows === 0) {
+            await baglanti.rollback();
             return res.status(404).json({
                 mesaj: "Personel bulunamadı."
             });
         }
 
+        await baglanti.commit();
         // Başarılı güncelleme cevabını gönderir.
         res.json({
             mesaj: "Personel başarıyla güncellendi."
         });
 
     } catch (hata) {
+        if (baglanti) await baglanti.rollback();
         // Aynı e-posta adresi kullanılıyorsa hata döndürür.
         if (hata.code === "ER_DUP_ENTRY") {
             return res.status(409).json({
@@ -521,6 +550,8 @@ app.put("/api/personeller/:id", tokenDogrula, rolKontrol("yonetici"), async (req
         res.status(500).json({
             mesaj: "Personel güncellenirken hata oluştu."
         });
+    } finally {
+        if (baglanti) baglanti.release();
     }
 });
 
