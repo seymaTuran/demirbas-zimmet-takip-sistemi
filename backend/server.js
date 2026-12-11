@@ -27,6 +27,15 @@ function pozitifTamSayi(deger) {
     return Number.isSafeInteger(sayi) && sayi > 0 && sayi <= 2147483647 ? sayi : NaN;
 }
 
+// Türkiye saat dilimine göre bugünün tarihini verir.
+function bugununTarihi() {
+    const parcalar = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const al = tip => parcalar.find(p => p.type === tip).value;
+    return `${al("year")}-${al("month")}-${al("day")}`;
+}
+
 // Tarihin biçimini ve gerçekten var olan bir takvim günü olduğunu kontrol eder.
 function tarihGecerli(deger) {
     if (typeof deger !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(deger) || deger < "1000-01-01") return false;
@@ -572,6 +581,11 @@ app.post("/api/zimmetler", tokenDogrula, async (req, res) => {
         });
     }
 
+    // Gelecek tarihli zimmet kaydını engeller.
+    if (zimmet_tarihi > bugununTarihi()) {
+        return res.status(400).json({ mesaj: "Zimmet tarihi bugünden ileri olamaz." });
+    }
+
     let baglanti;
 
     try {
@@ -690,6 +704,11 @@ app.put("/api/zimmetler/:id/tarih", tokenDogrula, async (req, res) => {
         return res.status(400).json({ mesaj: "Geçerli bir zimmet tarihi seçiniz." });
     }
 
+    // Gelecek tarihli zimmet kaydını engeller.
+    if (zimmet_tarihi > bugununTarihi()) {
+        return res.status(400).json({ mesaj: "Zimmet tarihi bugünden ileri olamaz." });
+    }
+
     let baglanti;
     try {
         baglanti = await db.getConnection(); // Veritabanı bağlantısını alır.
@@ -737,6 +756,11 @@ app.put("/api/zimmetler/:id/duzenle", tokenDogrula, async (req, res) => {
     if (!Number.isSafeInteger(id) || id <= 0 || !gecerliTarih) {
         return res.status(400).json({ mesaj: "Geçerli zimmet ID'si ve tarih giriniz." });
     }
+    // Gelecek tarihli zimmet kaydını engeller.
+    if (zimmet_tarihi > bugununTarihi()) {
+        return res.status(400).json({ mesaj: "Zimmet tarihi bugünden ileri olamaz." });
+    }
+
     let baglanti;
     try {
         baglanti = await db.getConnection();
@@ -825,7 +849,7 @@ app.put("/api/zimmetler/:id/iade", tokenDogrula, async (req, res) => {
         await baglanti.beginTransaction(); // İki tabloyu birlikte güncellemek için işlem başlatır.
 
         const [zimmetler] = await baglanti.query(
-            "SELECT id, demirbas_id, durum FROM zimmetler WHERE id = ? FOR UPDATE", // Zimmeti kilitleyerek çift iadeyi önler.
+            "SELECT id, demirbas_id, durum, DATE_FORMAT(zimmet_tarihi, '%Y-%m-%d') AS zimmet_gunu FROM zimmetler WHERE id = ? FOR UPDATE", // Zimmeti kilitleyerek çift iadeyi önler.
             [id]
         );
 
@@ -839,6 +863,11 @@ app.put("/api/zimmetler/:id/iade", tokenDogrula, async (req, res) => {
             return res.status(409).json({ mesaj: "Bu zimmet zaten iade edilmiş." });
         }
 
+        const iadeGunu = bugununTarihi(); // İade tarihini Türkiye saatine göre belirler.
+        if (zimmetler[0].zimmet_gunu > iadeGunu) {
+            await baglanti.rollback();
+            return res.status(409).json({ mesaj: "İade öncesinde gelecek tarihli zimmeti düzeltiniz." });
+        }
         const demirbasId = zimmetler[0].demirbas_id;
         await baglanti.query(
             "SELECT id FROM demirbaslar WHERE id = ? FOR UPDATE", // İade edilen demirbaşı da kilitler.
@@ -846,8 +875,8 @@ app.put("/api/zimmetler/:id/iade", tokenDogrula, async (req, res) => {
         );
 
         await baglanti.query(
-            "UPDATE zimmetler SET durum = 'İade Edildi', iade_tarihi = CURDATE() WHERE id = ?", // Zimmetin iade durumunu ve tarihini kaydeder.
-            [id]
+            "UPDATE zimmetler SET durum = 'İade Edildi', iade_tarihi = ? WHERE id = ?", // Zimmetin iade durumunu ve tarihini kaydeder.
+            [iadeGunu, id]
         );
 
         await baglanti.query(

@@ -709,6 +709,7 @@ const zimmetIptalButonu = document.getElementById("zimmet-iptal-btn");
 
 // Yeni Zimmet Ver butonuna basılınca formu açar.
 zimmetEkleButonu.addEventListener("click", () => {
+    document.getElementById("zimmet-tarihi").max = turkiyeTarihiISO(new Date()); // Gelecek günleri sınırlar.
     zimmetFormAlani.hidden = false;
 });
 
@@ -1100,7 +1101,9 @@ async function zimmetTarihiDuzenle(zimmet) {
     document.getElementById("zimmet-duzenle-secimler").hidden = !aktif;
     document.getElementById("zimmet-duzenle-uyari").hidden = aktif;
     document.getElementById("zimmet-yeni-tarih").value = turkiyeTarihiISO(zimmet.zimmet_tarihi);
-    document.getElementById("zimmet-yeni-tarih").max = zimmet.iade_tarihi ? turkiyeTarihiISO(zimmet.iade_tarihi) : "";
+    const bugun = turkiyeTarihiISO(new Date()); // Türkiye saatine göre bugün.
+    const iade = turkiyeTarihiISO(zimmet.iade_tarihi);
+    document.getElementById("zimmet-yeni-tarih").max = iade && iade < bugun ? iade : bugun; // En erken üst sınırı uygular.
     if (aktif) {
         try {
             const [dCevap, pCevap] = await Promise.all([yetkiliFetch("/api/demirbaslar"), yetkiliFetch("/api/personeller")]);
